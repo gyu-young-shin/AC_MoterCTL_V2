@@ -3,31 +3,31 @@ MotorContol.elf:     file format elf32-avr
 
 Sections:
 Idx Name          Size      VMA       LMA       File off  Algn
-  0 .text         000005a2  00000000  00000000  00000094  2**1
+  0 .text         000005f4  00000000  00000000  00000094  2**1
                   CONTENTS, ALLOC, LOAD, READONLY, CODE
-  1 .data         00000006  00800060  000005a2  00000636  2**0
+  1 .data         00000006  00800060  000005f4  00000688  2**0
                   CONTENTS, ALLOC, LOAD, DATA
-  2 .bss          00000033  00800066  00800066  0000063c  2**0
+  2 .bss          00000033  00800066  00800066  0000068e  2**0
                   ALLOC
-  3 .comment      00000030  00000000  00000000  0000063c  2**0
+  3 .comment      00000030  00000000  00000000  0000068e  2**0
                   CONTENTS, READONLY
-  4 .note.gnu.avr.deviceinfo 0000003c  00000000  00000000  0000066c  2**2
+  4 .note.gnu.avr.deviceinfo 0000003c  00000000  00000000  000006c0  2**2
                   CONTENTS, READONLY
-  5 .debug_aranges 00000090  00000000  00000000  000006a8  2**3
+  5 .debug_aranges 00000090  00000000  00000000  00000700  2**3
                   CONTENTS, READONLY, DEBUGGING
-  6 .debug_info   00000af9  00000000  00000000  00000738  2**0
+  6 .debug_info   00000b34  00000000  00000000  00000790  2**0
                   CONTENTS, READONLY, DEBUGGING
-  7 .debug_abbrev 00000669  00000000  00000000  00001231  2**0
+  7 .debug_abbrev 0000067b  00000000  00000000  000012c4  2**0
                   CONTENTS, READONLY, DEBUGGING
-  8 .debug_line   000008d6  00000000  00000000  0000189a  2**0
+  8 .debug_line   0000091b  00000000  00000000  0000193f  2**0
                   CONTENTS, READONLY, DEBUGGING
-  9 .debug_frame  000000a4  00000000  00000000  00002170  2**2
+  9 .debug_frame  000000a4  00000000  00000000  0000225c  2**2
                   CONTENTS, READONLY, DEBUGGING
- 10 .debug_str    0000052d  00000000  00000000  00002214  2**0
+ 10 .debug_str    00000528  00000000  00000000  00002300  2**0
                   CONTENTS, READONLY, DEBUGGING
- 11 .debug_loc    00000082  00000000  00000000  00002741  2**0
+ 11 .debug_loc    000000fa  00000000  00000000  00002828  2**0
                   CONTENTS, READONLY, DEBUGGING
- 12 .debug_ranges 00000040  00000000  00000000  000027c3  2**0
+ 12 .debug_ranges 00000040  00000000  00000000  00002922  2**0
                   CONTENTS, READONLY, DEBUGGING
 
 Disassembly of section .text:
@@ -42,7 +42,7 @@ Disassembly of section .text:
    c:	27 c0       	rjmp	.+78     	; 0x5c <__bad_interrupt>
    e:	26 c0       	rjmp	.+76     	; 0x5c <__bad_interrupt>
   10:	25 c0       	rjmp	.+74     	; 0x5c <__bad_interrupt>
-  12:	12 c2       	rjmp	.+1060   	; 0x438 <__vector_9>
+  12:	3b c2       	rjmp	.+1142   	; 0x48a <__vector_9>
   14:	23 c0       	rjmp	.+70     	; 0x5c <__bad_interrupt>
   16:	22 c0       	rjmp	.+68     	; 0x5c <__bad_interrupt>
   18:	21 c0       	rjmp	.+66     	; 0x5c <__bad_interrupt>
@@ -65,7 +65,7 @@ Disassembly of section .text:
   32:	10 e0       	ldi	r17, 0x00	; 0
   34:	a0 e6       	ldi	r26, 0x60	; 96
   36:	b0 e0       	ldi	r27, 0x00	; 0
-  38:	e2 ea       	ldi	r30, 0xA2	; 162
+  38:	e4 ef       	ldi	r30, 0xF4	; 244
   3a:	f5 e0       	ldi	r31, 0x05	; 5
   3c:	02 c0       	rjmp	.+4      	; 0x42 <__SREG__+0x3>
   3e:	05 90       	lpm	r0, Z+
@@ -87,18 +87,18 @@ Disassembly of section .text:
   52:	a9 39       	cpi	r26, 0x99	; 153
   54:	b2 07       	cpc	r27, r18
   56:	e1 f7       	brne	.-8      	; 0x50 <.do_clear_bss_loop>
-  58:	44 d1       	rcall	.+648    	; 0x2e2 <main>
-  5a:	a1 c2       	rjmp	.+1346   	; 0x59e <_exit>
+  58:	5a d1       	rcall	.+692    	; 0x30e <main>
+  5a:	ca c2       	rjmp	.+1428   	; 0x5f0 <_exit>
 
 0000005c <__bad_interrupt>:
   5c:	d1 cf       	rjmp	.-94     	; 0x0 <__vectors>
 
 0000005e <read_input>:
-	cli(); // 인터럽트 비활성화 (원자적 접근을 위해)
-	millis_copy = timer_millis;
-	sei(); // 인터럽트 활성화
+	cli();					// 전역 인터럽트 비활성화 (원자적 읽기를 위해)
+	millis_copy = timer_millis;	// timer_millis 값 복사
+	sei();					// 전역 인터럽트 재활성화
 
-	return millis_copy;
+	return millis_copy;		// 복사된 시간값 반환
 }
   5e:	85 9b       	sbis	0x10, 5	; 16
   60:	02 c0       	rjmp	.+4      	; 0x66 <read_input+0x8>
@@ -166,690 +166,797 @@ Disassembly of section .text:
   f0:	10 92 6c 00 	sts	0x006C, r1	; 0x80006c <F_Switch_PD1>
   f4:	80 91 74 00 	lds	r24, 0x0074	; 0x800074 <timeOutCNT>
   f8:	81 11       	cpse	r24, r1
-  fa:	68 c0       	rjmp	.+208    	; 0x1cc <InputSwitch_PD3_PD4+0x142>
+  fa:	5e c0       	rjmp	.+188    	; 0x1b8 <InputSwitch_PD3_PD4+0x12e>
   fc:	80 91 72 00 	lds	r24, 0x0072	; 0x800072 <T_timeoutPDDD>
  100:	81 11       	cpse	r24, r1
- 102:	5a c0       	rjmp	.+180    	; 0x1b8 <InputSwitch_PD3_PD4+0x12e>
+ 102:	50 c0       	rjmp	.+160    	; 0x1a4 <InputSwitch_PD3_PD4+0x11a>
  104:	90 91 6b 00 	lds	r25, 0x006B	; 0x80006b <F_Switch_PD3>
  108:	80 91 64 00 	lds	r24, 0x0064	; 0x800064 <PrePD3>
  10c:	98 17       	cp	r25, r24
  10e:	09 f4       	brne	.+2      	; 0x112 <InputSwitch_PD3_PD4+0x88>
- 110:	53 c0       	rjmp	.+166    	; 0x1b8 <InputSwitch_PD3_PD4+0x12e>
+ 110:	49 c0       	rjmp	.+146    	; 0x1a4 <InputSwitch_PD3_PD4+0x11a>
  112:	91 11       	cpse	r25, r1
- 114:	4f c0       	rjmp	.+158    	; 0x1b4 <InputSwitch_PD3_PD4+0x12a>
+ 114:	45 c0       	rjmp	.+138    	; 0x1a0 <InputSwitch_PD3_PD4+0x116>
  116:	80 91 7e 00 	lds	r24, 0x007E	; 0x80007e <F_MoterBi_T3>
  11a:	81 30       	cpi	r24, 0x01	; 1
- 11c:	89 f5       	brne	.+98     	; 0x180 <InputSwitch_PD3_PD4+0xf6>
+ 11c:	41 f5       	brne	.+80     	; 0x16e <InputSwitch_PD3_PD4+0xe4>
  11e:	20 91 73 00 	lds	r18, 0x0073	; 0x800073 <T_timeoutPD4>
  122:	22 23       	and	r18, r18
- 124:	b9 f0       	breq	.+46     	; 0x154 <InputSwitch_PD3_PD4+0xca>
+ 124:	81 f0       	breq	.+32     	; 0x146 <InputSwitch_PD3_PD4+0xbc>
  126:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
- 12a:	2a e0       	ldi	r18, 0x0A	; 10
+ 12a:	25 e0       	ldi	r18, 0x05	; 5
  12c:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
- 130:	2b e4       	ldi	r18, 0x4B	; 75
- 132:	30 e0       	ldi	r19, 0x00	; 0
- 134:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 138:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
+ 130:	45 e4       	ldi	r20, 0x45	; 69
+ 132:	50 e0       	ldi	r21, 0x00	; 0
+ 134:	50 93 7c 00 	sts	0x007C, r21	; 0x80007c <T_timeOut+0x1>
+ 138:	40 93 7b 00 	sts	0x007B, r20	; 0x80007b <T_timeOut>
  13c:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
  140:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
- 144:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 148:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
- 14c:	85 e0       	ldi	r24, 0x05	; 5
- 14e:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
- 152:	14 c0       	rjmp	.+40     	; 0x17c <InputSwitch_PD3_PD4+0xf2>
- 154:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
- 158:	2a e0       	ldi	r18, 0x0A	; 10
- 15a:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
- 15e:	2b e4       	ldi	r18, 0x4B	; 75
- 160:	30 e0       	ldi	r19, 0x00	; 0
- 162:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 166:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 16a:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
- 16e:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
- 172:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 176:	85 e0       	ldi	r24, 0x05	; 5
- 178:	80 93 73 00 	sts	0x0073, r24	; 0x800073 <T_timeoutPD4>
- 17c:	8c e3       	ldi	r24, 0x3C	; 60
- 17e:	18 c0       	rjmp	.+48     	; 0x1b0 <InputSwitch_PD3_PD4+0x126>
- 180:	81 e0       	ldi	r24, 0x01	; 1
- 182:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
- 186:	28 e2       	ldi	r18, 0x28	; 40
- 188:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
- 18c:	2b e4       	ldi	r18, 0x4B	; 75
- 18e:	30 e0       	ldi	r19, 0x00	; 0
- 190:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 194:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 198:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
- 19c:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
- 1a0:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 1a4:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
- 1a8:	8a e0       	ldi	r24, 0x0A	; 10
- 1aa:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
- 1ae:	84 e6       	ldi	r24, 0x64	; 100
- 1b0:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
- 1b4:	90 93 64 00 	sts	0x0064, r25	; 0x800064 <PrePD3>
- 1b8:	80 91 72 00 	lds	r24, 0x0072	; 0x800072 <T_timeoutPDDD>
- 1bc:	81 11       	cpse	r24, r1
- 1be:	06 c0       	rjmp	.+12     	; 0x1cc <InputSwitch_PD3_PD4+0x142>
- 1c0:	90 91 6a 00 	lds	r25, 0x006A	; 0x80006a <F_Switch_PD4>
- 1c4:	80 91 63 00 	lds	r24, 0x0063	; 0x800063 <PrePD4>
- 1c8:	98 13       	cpse	r25, r24
- 1ca:	1e c0       	rjmp	.+60     	; 0x208 <InputSwitch_PD3_PD4+0x17e>
- 1cc:	80 91 6c 00 	lds	r24, 0x006C	; 0x80006c <F_Switch_PD1>
- 1d0:	90 91 62 00 	lds	r25, 0x0062	; 0x800062 <PrePD1>
- 1d4:	89 17       	cp	r24, r25
- 1d6:	09 f4       	brne	.+2      	; 0x1da <InputSwitch_PD3_PD4+0x150>
- 1d8:	6d c0       	rjmp	.+218    	; 0x2b4 <InputSwitch_PD3_PD4+0x22a>
- 1da:	81 11       	cpse	r24, r1
- 1dc:	10 c0       	rjmp	.+32     	; 0x1fe <InputSwitch_PD3_PD4+0x174>
- 1de:	91 e0       	ldi	r25, 0x01	; 1
- 1e0:	90 93 6d 00 	sts	0x006D, r25	; 0x80006d <moter_en>
- 1e4:	2b e4       	ldi	r18, 0x4B	; 75
- 1e6:	30 e0       	ldi	r19, 0x00	; 0
- 1e8:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 1ec:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 1f0:	20 91 70 00 	lds	r18, 0x0070	; 0x800070 <MoterEn_Timer>
- 1f4:	21 11       	cpse	r18, r1
- 1f6:	92 e0       	ldi	r25, 0x02	; 2
- 1f8:	90 93 96 00 	sts	0x0096, r25	; 0x800096 <T_AC_Cnt>
- 1fc:	02 c0       	rjmp	.+4      	; 0x202 <InputSwitch_PD3_PD4+0x178>
- 1fe:	10 92 6d 00 	sts	0x006D, r1	; 0x80006d <moter_en>
- 202:	80 93 62 00 	sts	0x0062, r24	; 0x800062 <PrePD1>
- 206:	08 95       	ret
- 208:	91 11       	cpse	r25, r1
- 20a:	51 c0       	rjmp	.+162    	; 0x2ae <InputSwitch_PD3_PD4+0x224>
- 20c:	80 91 7e 00 	lds	r24, 0x007E	; 0x80007e <F_MoterBi_T3>
- 210:	81 11       	cpse	r24, r1
- 212:	33 c0       	rjmp	.+102    	; 0x27a <InputSwitch_PD3_PD4+0x1f0>
- 214:	80 91 73 00 	lds	r24, 0x0073	; 0x800073 <T_timeoutPD4>
- 218:	88 23       	and	r24, r24
- 21a:	c1 f0       	breq	.+48     	; 0x24c <InputSwitch_PD3_PD4+0x1c2>
- 21c:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
- 220:	8a e0       	ldi	r24, 0x0A	; 10
- 222:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
- 226:	2b e4       	ldi	r18, 0x4B	; 75
- 228:	30 e0       	ldi	r19, 0x00	; 0
- 22a:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 22e:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 232:	81 e0       	ldi	r24, 0x01	; 1
- 234:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
- 238:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
- 23c:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 240:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
- 244:	85 e0       	ldi	r24, 0x05	; 5
- 246:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
- 24a:	15 c0       	rjmp	.+42     	; 0x276 <InputSwitch_PD3_PD4+0x1ec>
- 24c:	81 e0       	ldi	r24, 0x01	; 1
- 24e:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
- 252:	2a e0       	ldi	r18, 0x0A	; 10
- 254:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
- 258:	2b e4       	ldi	r18, 0x4B	; 75
- 25a:	30 e0       	ldi	r19, 0x00	; 0
- 25c:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 260:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 264:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
- 268:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
- 26c:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 270:	85 e0       	ldi	r24, 0x05	; 5
- 272:	80 93 73 00 	sts	0x0073, r24	; 0x800073 <T_timeoutPD4>
- 276:	8c e3       	ldi	r24, 0x3C	; 60
- 278:	18 c0       	rjmp	.+48     	; 0x2aa <InputSwitch_PD3_PD4+0x220>
- 27a:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
- 27e:	88 e2       	ldi	r24, 0x28	; 40
- 280:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
- 284:	2b e4       	ldi	r18, 0x4B	; 75
- 286:	30 e0       	ldi	r19, 0x00	; 0
- 288:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
- 28c:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
- 290:	81 e0       	ldi	r24, 0x01	; 1
- 292:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
- 296:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
- 29a:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
- 29e:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
- 2a2:	8a e0       	ldi	r24, 0x0A	; 10
- 2a4:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
- 2a8:	84 e6       	ldi	r24, 0x64	; 100
- 2aa:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
- 2ae:	90 93 63 00 	sts	0x0063, r25	; 0x800063 <PrePD4>
- 2b2:	8c cf       	rjmp	.-232    	; 0x1cc <InputSwitch_PD3_PD4+0x142>
- 2b4:	08 95       	ret
+ 144:	24 c0       	rjmp	.+72     	; 0x18e <InputSwitch_PD3_PD4+0x104>
+ 146:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+ 14a:	25 e0       	ldi	r18, 0x05	; 5
+ 14c:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
+ 150:	45 e4       	ldi	r20, 0x45	; 69
+ 152:	50 e0       	ldi	r21, 0x00	; 0
+ 154:	50 93 7c 00 	sts	0x007C, r21	; 0x80007c <T_timeOut+0x1>
+ 158:	40 93 7b 00 	sts	0x007B, r20	; 0x80007b <T_timeOut>
+ 15c:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+ 160:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+ 164:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
+ 168:	20 93 73 00 	sts	0x0073, r18	; 0x800073 <T_timeoutPD4>
+ 16c:	16 c0       	rjmp	.+44     	; 0x19a <InputSwitch_PD3_PD4+0x110>
+ 16e:	81 e0       	ldi	r24, 0x01	; 1
+ 170:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
+ 174:	2a e0       	ldi	r18, 0x0A	; 10
+ 176:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
+ 17a:	45 e4       	ldi	r20, 0x45	; 69
+ 17c:	50 e0       	ldi	r21, 0x00	; 0
+ 17e:	50 93 7c 00 	sts	0x007C, r21	; 0x80007c <T_timeOut+0x1>
+ 182:	40 93 7b 00 	sts	0x007B, r20	; 0x80007b <T_timeOut>
+ 186:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+ 18a:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 18e:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
+ 192:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
+ 196:	20 93 72 00 	sts	0x0072, r18	; 0x800072 <T_timeoutPDDD>
+ 19a:	8c e3       	ldi	r24, 0x3C	; 60
+ 19c:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
+ 1a0:	90 93 64 00 	sts	0x0064, r25	; 0x800064 <PrePD3>
+ 1a4:	80 91 72 00 	lds	r24, 0x0072	; 0x800072 <T_timeoutPDDD>
+ 1a8:	81 11       	cpse	r24, r1
+ 1aa:	06 c0       	rjmp	.+12     	; 0x1b8 <InputSwitch_PD3_PD4+0x12e>
+ 1ac:	90 91 6a 00 	lds	r25, 0x006A	; 0x80006a <F_Switch_PD4>
+ 1b0:	80 91 63 00 	lds	r24, 0x0063	; 0x800063 <PrePD4>
+ 1b4:	98 13       	cpse	r25, r24
+ 1b6:	1e c0       	rjmp	.+60     	; 0x1f4 <InputSwitch_PD3_PD4+0x16a>
+ 1b8:	80 91 6c 00 	lds	r24, 0x006C	; 0x80006c <F_Switch_PD1>
+ 1bc:	90 91 62 00 	lds	r25, 0x0062	; 0x800062 <PrePD1>
+ 1c0:	89 17       	cp	r24, r25
+ 1c2:	09 f4       	brne	.+2      	; 0x1c6 <InputSwitch_PD3_PD4+0x13c>
+ 1c4:	69 c0       	rjmp	.+210    	; 0x298 <InputSwitch_PD3_PD4+0x20e>
+ 1c6:	81 11       	cpse	r24, r1
+ 1c8:	10 c0       	rjmp	.+32     	; 0x1ea <InputSwitch_PD3_PD4+0x160>
+ 1ca:	91 e0       	ldi	r25, 0x01	; 1
+ 1cc:	90 93 6d 00 	sts	0x006D, r25	; 0x80006d <moter_en>
+ 1d0:	25 e4       	ldi	r18, 0x45	; 69
+ 1d2:	30 e0       	ldi	r19, 0x00	; 0
+ 1d4:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
+ 1d8:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
+ 1dc:	20 91 70 00 	lds	r18, 0x0070	; 0x800070 <MoterEn_Timer>
+ 1e0:	21 11       	cpse	r18, r1
+ 1e2:	92 e0       	ldi	r25, 0x02	; 2
+ 1e4:	90 93 96 00 	sts	0x0096, r25	; 0x800096 <T_AC_Cnt>
+ 1e8:	02 c0       	rjmp	.+4      	; 0x1ee <InputSwitch_PD3_PD4+0x164>
+ 1ea:	10 92 6d 00 	sts	0x006D, r1	; 0x80006d <moter_en>
+ 1ee:	80 93 62 00 	sts	0x0062, r24	; 0x800062 <PrePD1>
+ 1f2:	08 95       	ret
+ 1f4:	91 11       	cpse	r25, r1
+ 1f6:	4d c0       	rjmp	.+154    	; 0x292 <InputSwitch_PD3_PD4+0x208>
+ 1f8:	80 91 7e 00 	lds	r24, 0x007E	; 0x80007e <F_MoterBi_T3>
+ 1fc:	81 11       	cpse	r24, r1
+ 1fe:	30 c0       	rjmp	.+96     	; 0x260 <InputSwitch_PD3_PD4+0x1d6>
+ 200:	80 91 73 00 	lds	r24, 0x0073	; 0x800073 <T_timeoutPD4>
+ 204:	88 23       	and	r24, r24
+ 206:	b9 f0       	breq	.+46     	; 0x236 <InputSwitch_PD3_PD4+0x1ac>
+ 208:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+ 20c:	25 e0       	ldi	r18, 0x05	; 5
+ 20e:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
+ 212:	45 e4       	ldi	r20, 0x45	; 69
+ 214:	50 e0       	ldi	r21, 0x00	; 0
+ 216:	50 93 7c 00 	sts	0x007C, r21	; 0x80007c <T_timeOut+0x1>
+ 21a:	40 93 7b 00 	sts	0x007B, r20	; 0x80007b <T_timeOut>
+ 21e:	81 e0       	ldi	r24, 0x01	; 1
+ 220:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+ 224:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 228:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
+ 22c:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
+ 230:	20 93 72 00 	sts	0x0072, r18	; 0x800072 <T_timeoutPDDD>
+ 234:	2b c0       	rjmp	.+86     	; 0x28c <InputSwitch_PD3_PD4+0x202>
+ 236:	81 e0       	ldi	r24, 0x01	; 1
+ 238:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
+ 23c:	25 e0       	ldi	r18, 0x05	; 5
+ 23e:	20 93 7d 00 	sts	0x007D, r18	; 0x80007d <time_delay>
+ 242:	45 e4       	ldi	r20, 0x45	; 69
+ 244:	50 e0       	ldi	r21, 0x00	; 0
+ 246:	50 93 7c 00 	sts	0x007C, r21	; 0x80007c <T_timeOut+0x1>
+ 24a:	40 93 7b 00 	sts	0x007B, r20	; 0x80007b <T_timeOut>
+ 24e:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+ 252:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 256:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
+ 25a:	20 93 73 00 	sts	0x0073, r18	; 0x800073 <T_timeoutPD4>
+ 25e:	16 c0       	rjmp	.+44     	; 0x28c <InputSwitch_PD3_PD4+0x202>
+ 260:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+ 264:	8a e0       	ldi	r24, 0x0A	; 10
+ 266:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
+ 26a:	25 e4       	ldi	r18, 0x45	; 69
+ 26c:	30 e0       	ldi	r19, 0x00	; 0
+ 26e:	30 93 7c 00 	sts	0x007C, r19	; 0x80007c <T_timeOut+0x1>
+ 272:	20 93 7b 00 	sts	0x007B, r18	; 0x80007b <T_timeOut>
+ 276:	21 e0       	ldi	r18, 0x01	; 1
+ 278:	20 93 96 00 	sts	0x0096, r18	; 0x800096 <T_AC_Cnt>
+ 27c:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+ 280:	20 93 6f 00 	sts	0x006F, r18	; 0x80006f <eeprom_en>
+ 284:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
+ 288:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
+ 28c:	8c e3       	ldi	r24, 0x3C	; 60
+ 28e:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
+ 292:	90 93 63 00 	sts	0x0063, r25	; 0x800063 <PrePD4>
+ 296:	90 cf       	rjmp	.-224    	; 0x1b8 <InputSwitch_PD3_PD4+0x12e>
+ 298:	08 95       	ret
 
-000002b6 <TimeOut>:
- 2b6:	80 91 7b 00 	lds	r24, 0x007B	; 0x80007b <T_timeOut>
- 2ba:	90 91 7c 00 	lds	r25, 0x007C	; 0x80007c <T_timeOut+0x1>
- 2be:	89 2b       	or	r24, r25
- 2c0:	31 f4       	brne	.+12     	; 0x2ce <TimeOut+0x18>
- 2c2:	10 92 7d 00 	sts	0x007D, r1	; 0x80007d <time_delay>
- 2c6:	10 92 74 00 	sts	0x0074, r1	; 0x800074 <timeOutCNT>
- 2ca:	10 92 96 00 	sts	0x0096, r1	; 0x800096 <T_AC_Cnt>
- 2ce:	08 95       	ret
+0000029a <TimeOut>:
+ 29a:	80 91 6c 00 	lds	r24, 0x006C	; 0x80006c <F_Switch_PD1>
+ 29e:	81 11       	cpse	r24, r1
+ 2a0:	2c c0       	rjmp	.+88     	; 0x2fa <TimeOut+0x60>
+ 2a2:	80 91 7b 00 	lds	r24, 0x007B	; 0x80007b <T_timeOut>
+ 2a6:	90 91 7c 00 	lds	r25, 0x007C	; 0x80007c <T_timeOut+0x1>
+ 2aa:	89 2b       	or	r24, r25
+ 2ac:	31 f5       	brne	.+76     	; 0x2fa <TimeOut+0x60>
+ 2ae:	80 91 7f 00 	lds	r24, 0x007F	; 0x80007f <F_MoterBi>
+ 2b2:	81 30       	cpi	r24, 0x01	; 1
+ 2b4:	39 f4       	brne	.+14     	; 0x2c4 <TimeOut+0x2a>
+ 2b6:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+ 2ba:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+ 2be:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
+ 2c2:	07 c0       	rjmp	.+14     	; 0x2d2 <TimeOut+0x38>
+ 2c4:	81 e0       	ldi	r24, 0x01	; 1
+ 2c6:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
+ 2ca:	10 92 73 00 	sts	0x0073, r1	; 0x800073 <T_timeoutPD4>
+ 2ce:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 2d2:	8a e0       	ldi	r24, 0x0A	; 10
+ 2d4:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
+ 2d8:	8c e3       	ldi	r24, 0x3C	; 60
+ 2da:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
+ 2de:	8f e0       	ldi	r24, 0x0F	; 15
+ 2e0:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
+ 2e4:	85 e4       	ldi	r24, 0x45	; 69
+ 2e6:	90 e0       	ldi	r25, 0x00	; 0
+ 2e8:	90 93 7c 00 	sts	0x007C, r25	; 0x80007c <T_timeOut+0x1>
+ 2ec:	80 93 7b 00 	sts	0x007B, r24	; 0x80007b <T_timeOut>
+ 2f0:	81 e0       	ldi	r24, 0x01	; 1
+ 2f2:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+ 2f6:	80 93 6f 00 	sts	0x006F, r24	; 0x80006f <eeprom_en>
+ 2fa:	08 95       	ret
 
-000002d0 <timer0_init>:
-
-// 타이머0 초기화 함수
+000002fc <timer0_init>:
+// ============================================================================
 void timer0_init(void)
 {
-	// 타이머0 클럭을 설정 (분주율 64)
+	// 타이머0 클럭 분주율 설정
+	// CS01=1, CS00=1 → 분주율 64 선택
 	TCCR0 = (1 << CS01) | (1 << CS00);
- 2d0:	83 e0       	ldi	r24, 0x03	; 3
- 2d2:	83 bf       	out	0x33, r24	; 51
+ 2fc:	83 e0       	ldi	r24, 0x03	; 3
+ 2fe:	83 bf       	out	0x33, r24	; 51
 
 	// 타이머0 오버플로우 인터럽트 활성화
 	TIMSK |= (1 << TOIE0);
- 2d4:	89 b7       	in	r24, 0x39	; 57
- 2d6:	81 60       	ori	r24, 0x01	; 1
- 2d8:	89 bf       	out	0x39, r24	; 57
+ 300:	89 b7       	in	r24, 0x39	; 57
+ 302:	81 60       	ori	r24, 0x01	; 1
+ 304:	89 bf       	out	0x39, r24	; 57
 
 	// 전역 인터럽트 활성화
 	sei();
- 2da:	78 94       	sei
+ 306:	78 94       	sei
 
-	// 타이머0 초기값 설정 (195)
-	TCNT0 = 6; // 239;
- 2dc:	86 e0       	ldi	r24, 0x06	; 6
- 2de:	82 bf       	out	0x32, r24	; 50
- 2e0:	08 95       	ret
+	// 타이머0 초기값 설정
+	// 카운터가 0에서부터 카운트하여 256에 도달하면 오버플로우
+	// 6에서 시작하면 250번의 클럭 후 오버플로우 발생
+	TCNT0 = 6;
+ 308:	86 e0       	ldi	r24, 0x06	; 6
+ 30a:	82 bf       	out	0x32, r24	; 50
+ 30c:	08 95       	ret
 
-000002e2 <main>:
+0000030e <main>:
+	// ========================================================================
+	// 포트 설정 (Port Configuration)
+	// ========================================================================
+	
+	// 입력 포트 설정 (DDRX = 0일 때 입력)
+	DDRB &= ~(1 << PB0);									// PB0: 입력 (스위치)
+ 30e:	b8 98       	cbi	0x17, 0	; 23
+	DDRD &= ~(1 << PD1);									// PD1: 입력 (스위치 - 모터 활성화)
+ 310:	89 98       	cbi	0x11, 1	; 17
+	DDRD &= ~((1 << PD3) | ~(1 << PD4));					// PD3, PD4: 입력 (방향 전환 스위치)
+ 312:	81 b3       	in	r24, 0x11	; 17
+ 314:	80 71       	andi	r24, 0x10	; 16
+ 316:	81 bb       	out	0x11, r24	; 17
+	DDRD &= ~((1 << PD5) | (1 << PD6) | (1 << PD7));		// PD5, PD6, PD7: 입력 (제어 신호)
+ 318:	81 b3       	in	r24, 0x11	; 17
+ 31a:	8f 71       	andi	r24, 0x1F	; 31
+ 31c:	81 bb       	out	0x11, r24	; 17
 
-int main(void)
-{
-	/* Insert system clock initialization code here (sysclk_init()). */
+	// 출력 포트 설정 (DDRX = 1일 때 출력)
+	DDRC |= (1 << PC3);									// PC3: 출력 (LED 또는 상태 표시)
+ 31e:	a3 9a       	sbi	0x14, 3	; 20
+	DDRB |= (1 << PB1) | (1 << PB2);						// PB1, PB2: 출력 (모터 드라이브 신호)
+ 320:	87 b3       	in	r24, 0x17	; 23
+ 322:	86 60       	ori	r24, 0x06	; 6
+ 324:	87 bb       	out	0x17, r24	; 23
 
-	DDRB &= ~(1 << PB0);
- 2e2:	b8 98       	cbi	0x17, 0	; 23
-	DDRD &= ~(1 << PD1);
- 2e4:	89 98       	cbi	0x11, 1	; 17
-	DDRD &= ~((1 << PD3) | ~(1 << PD4));
- 2e6:	81 b3       	in	r24, 0x11	; 17
- 2e8:	80 71       	andi	r24, 0x10	; 16
- 2ea:	81 bb       	out	0x11, r24	; 17
-	DDRD &= ~((1 << PD5) | (1 << PD6) | (1 << PD7));
- 2ec:	81 b3       	in	r24, 0x11	; 17
- 2ee:	8f 71       	andi	r24, 0x1F	; 31
- 2f0:	81 bb       	out	0x11, r24	; 17
-	DDRC |= (1 << PC3);
- 2f2:	a3 9a       	sbi	0x14, 3	; 20
+	// ========================================================================
+	// 외부 인터럽트 설정 (External Interrupt Configuration)
+	// ========================================================================
+	// INT0 (PD2)을 상승 엣지에서 트리거하도록 설정
+	MCUCR |= (1 << ISC01) | (1 << ISC00); // ISC01=1, ISC00=1 → 상승 엣지 감지
+ 326:	85 b7       	in	r24, 0x35	; 53
+ 328:	83 60       	ori	r24, 0x03	; 3
+ 32a:	85 bf       	out	0x35, r24	; 53
+	GICR |= (1 << INT0);									// INT0 인터럽트 활성화
+ 32c:	8b b7       	in	r24, 0x3b	; 59
+ 32e:	80 64       	ori	r24, 0x40	; 64
+ 330:	8b bf       	out	0x3b, r24	; 59
 
-	DDRB |= (1 << PB1) | (1 << PB2);
- 2f4:	87 b3       	in	r24, 0x17	; 23
- 2f6:	86 60       	ori	r24, 0x06	; 6
- 2f8:	87 bb       	out	0x17, r24	; 23
+	// ========================================================================
+	// 타이머 초기화 (Timer Initialization)
+	// ========================================================================
+	timer0_init();											// Timer0 초기화 (1ms 간격 인터럽트)
+ 332:	e4 df       	rcall	.-56     	; 0x2fc <timer0_init>
 
-	// 외부 인터럽트 설정
-	// INT0 (PD2) low level에서 인터럽트 발생
-	// MCUCR &= ~((1 << ISC01) | (1 << ISC00)); // ISC01=0, ISC00=0 -> Low level
-	MCUCR |= (1 << ISC01) | (1 << ISC00); // ISC01=1, ISC00=1 -> 상승 엣지
- 2fa:	85 b7       	in	r24, 0x35	; 53
- 2fc:	83 60       	ori	r24, 0x03	; 3
- 2fe:	85 bf       	out	0x35, r24	; 53
-	// 인터럽트 활성화
-	GICR |= (1 << INT0);
- 300:	8b b7       	in	r24, 0x3b	; 59
- 302:	80 64       	ori	r24, 0x40	; 64
- 304:	8b bf       	out	0x3b, r24	; 59
-
-	timer0_init();
- 306:	e4 df       	rcall	.-56     	; 0x2d0 <timer0_init>
-
-	// PORTB |=(1 << PB1);
-	PORTB &= ~(1 << PB2);
- 308:	c2 98       	cbi	0x18, 2	; 24
-	PORTC |= (1 << PC3);
- 30a:	ab 9a       	sbi	0x15, 3	; 21
+	// ========================================================================
+	// 초기 포트 상태 설정 (Initial Port State)
+	// ========================================================================
+	// PORTB |=(1 << PB1);									// PB1 HIGH (주석 처리됨)
+	PORTB &= ~(1 << PB2);									// PB2 LOW (모터 정지)
+ 334:	c2 98       	cbi	0x18, 2	; 24
+	PORTC |= (1 << PC3);									// PC3 HIGH (LED ON)
+ 336:	ab 9a       	sbi	0x15, 3	; 21
 	#else
 		//round up by default
 		__ticks_dc = (uint32_t)(ceil(fabs(__tmp)));
 	#endif
 
 	__builtin_avr_delay_cycles(__ticks_dc);
- 30c:	8f e3       	ldi	r24, 0x3F	; 63
- 30e:	9c e9       	ldi	r25, 0x9C	; 156
- 310:	01 97       	sbiw	r24, 0x01	; 1
- 312:	f1 f7       	brne	.-4      	; 0x310 <main+0x2e>
- 314:	00 c0       	rjmp	.+0      	; 0x316 <main+0x34>
- 316:	00 00       	nop
-
-	_delay_ms(10);
-
+ 338:	8f e3       	ldi	r24, 0x3F	; 63
+ 33a:	9c e9       	ldi	r25, 0x9C	; 156
+ 33c:	01 97       	sbiw	r24, 0x01	; 1
+ 33e:	f1 f7       	brne	.-4      	; 0x33c <main+0x2e>
+ 340:	00 c0       	rjmp	.+0      	; 0x342 <main+0x34>
+ 342:	00 00       	nop
+	// 시작 시 모터 방향 설정 (Motor Direction Setup at Boot)
+	// ========================================================================
 	while (1)
 	{
-		F_MoterBi = eeprom_read_byte((uint8_t *)save_1); // read the byte in location 23
- 318:	c0 91 60 00 	lds	r28, 0x0060	; 0x800060 <__DATA_REGION_ORIGIN__>
- 31c:	d0 91 61 00 	lds	r29, 0x0061	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
- 320:	ce 01       	movw	r24, r28
- 322:	28 d1       	rcall	.+592    	; 0x574 <eeprom_read_byte>
+		// EEPROM에서 마지막 저장된 모터 방향 읽기
+		F_MoterBi = eeprom_read_byte((uint8_t *)save_1);	// 주소 0x0002에서 모터 방향 읽기
+ 344:	c0 91 60 00 	lds	r28, 0x0060	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 348:	d0 91 61 00 	lds	r29, 0x0061	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 34c:	ce 01       	movw	r24, r28
+ 34e:	3b d1       	rcall	.+630    	; 0x5c6 <eeprom_read_byte>
+		F_MoterBi = F_MoterBi & 0x03;						// 하위 2비트만 유효 (0 또는 1)
+ 350:	83 70       	andi	r24, 0x03	; 3
+ 352:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
 
-		F_MoterBi = F_MoterBi & 0x03;
- 324:	83 70       	andi	r24, 0x03	; 3
- 326:	80 93 7f 00 	sts	0x007F, r24	; 0x80007f <F_MoterBi>
-
+		// 잘못된 값이 저장되어 있으면 초기화
 		if (F_MoterBi >= 0x03)
- 32a:	83 30       	cpi	r24, 0x03	; 3
- 32c:	29 f4       	brne	.+10     	; 0x338 <main+0x56>
+ 356:	83 30       	cpi	r24, 0x03	; 3
+ 358:	29 f4       	brne	.+10     	; 0x364 <main+0x56>
 		{
-			F_MoterBi = 0;
- 32e:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
-			eeprom_write_byte((uint8_t *)save_1, F_MoterBi); //  write the byte 64 to location 23 of the EEPROM
- 332:	60 e0       	ldi	r22, 0x00	; 0
- 334:	ce 01       	movw	r24, r28
- 336:	26 d1       	rcall	.+588    	; 0x584 <eeprom_write_byte>
+			F_MoterBi = 0;									// 기본값: 정방향
+ 35a:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+			eeprom_write_byte((uint8_t *)save_1, F_MoterBi); // EEPROM에 저장
+ 35e:	60 e0       	ldi	r22, 0x00	; 0
+ 360:	ce 01       	movw	r24, r28
+ 362:	39 d1       	rcall	.+626    	; 0x5d6 <eeprom_write_byte>
 		}
-		if (F_MoterBi == 0)
- 338:	80 91 7f 00 	lds	r24, 0x007F	; 0x80007f <F_MoterBi>
- 33c:	81 11       	cpse	r24, r1
- 33e:	03 c0       	rjmp	.+6      	; 0x346 <main+0x64>
+		
+		if (F_MoterBi == 0)		// 정방향 모드
+ 364:	80 91 7f 00 	lds	r24, 0x007F	; 0x80007f <F_MoterBi>
+ 368:	81 11       	cpse	r24, r1
+ 36a:	21 c0       	rjmp	.+66     	; 0x3ae <main+0xa0>
 		{
-			F_MoterBi_T3 = 0;
- 340:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
-			break;
- 344:	04 c0       	rjmp	.+8      	; 0x34e <main+0x6c>
-		}
-		else if (F_MoterBi == 1)
- 346:	81 30       	cpi	r24, 0x01	; 1
- 348:	39 f7       	brne	.-50     	; 0x318 <main+0x36>
-		{
-			F_MoterBi_T3 = 1;
- 34a:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
-			break;
-		}
+			if (!(PIND & (1 << PD3)))	// PD3 스위치가 눌려있으면
+ 36c:	83 99       	sbic	0x10, 3	; 16
+ 36e:	04 c0       	rjmp	.+8      	; 0x378 <main+0x6a>
+			{
+				F_MoterBi_T3 = 1;		// 모터 전환 플래그 SET
+ 370:	81 e0       	ldi	r24, 0x01	; 1
+ 372:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 376:	21 c0       	rjmp	.+66     	; 0x3ba <main+0xac>
+				MoterEn_Timer = 50;		// 모터 활성화 타이머 설정 (5초)
+			}
+			else
+			{
+				F_MoterBi_T3 = 0;		// 모터 전환 플래그 CLEAR
+ 378:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+ 37c:	9f ef       	ldi	r25, 0xFF	; 255
+ 37e:	21 ee       	ldi	r18, 0xE1	; 225
+ 380:	84 e0       	ldi	r24, 0x04	; 4
+ 382:	91 50       	subi	r25, 0x01	; 1
+ 384:	20 40       	sbci	r18, 0x00	; 0
+ 386:	80 40       	sbci	r24, 0x00	; 0
+ 388:	e1 f7       	brne	.-8      	; 0x382 <main+0x74>
+ 38a:	00 c0       	rjmp	.+0      	; 0x38c <main+0x7e>
+ 38c:	00 00       	nop
 	}
 
-	time_delay = 5;
- 34e:	85 e0       	ldi	r24, 0x05	; 5
- 350:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
-	timeOutCNT = 3;
- 354:	83 e0       	ldi	r24, 0x03	; 3
- 356:	80 93 74 00 	sts	0x0074, r24	; 0x800074 <timeOutCNT>
-	T_timeOut = TIMEOUT; // 초기 타이머
- 35a:	8b e4       	ldi	r24, 0x4B	; 75
- 35c:	90 e0       	ldi	r25, 0x00	; 0
- 35e:	90 93 7c 00 	sts	0x007C, r25	; 0x80007c <T_timeOut+0x1>
- 362:	80 93 7b 00 	sts	0x007B, r24	; 0x80007b <T_timeOut>
-	T_AC_Cnt = 1;
- 366:	81 e0       	ldi	r24, 0x01	; 1
- 368:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
-			TimeOut();
-			timeOutcheckB = 0;
+	// ========================================================================
+	// 메인 루프 (Main Loop) - 모터 제어 동작
+	// ========================================================================
+	time_delay = 0;						// 시간 지연 초기화
+ 38e:	10 92 7d 00 	sts	0x007D, r1	; 0x80007d <time_delay>
+	T_timeOut = TIMEOUT;					// 타임아웃 초기값 설정 (75초)
+ 392:	85 e4       	ldi	r24, 0x45	; 69
+ 394:	90 e0       	ldi	r25, 0x00	; 0
+ 396:	90 93 7c 00 	sts	0x007C, r25	; 0x80007c <T_timeOut+0x1>
+ 39a:	80 93 7b 00 	sts	0x007B, r24	; 0x80007b <T_timeOut>
+	T_AC_Cnt = 1;						// AC 사이클 카운터 시작
+ 39e:	81 e0       	ldi	r24, 0x01	; 1
+ 3a0:	80 93 96 00 	sts	0x0096, r24	; 0x800096 <T_AC_Cnt>
+			
+			// 100ms마다 LED 토글 (상태 표시)
 			if (timer_overflow_count >= 5)
 			{
 				timer_overflow_count = 0;
-				PORTC ^= (1 << PC3);
- 36c:	c8 e0       	ldi	r28, 0x08	; 8
-					PORTB &= ~(1 << PB1);
-					PORTB &= ~(1 << PB2);
+				PORTC ^= (1 << PC3);	// PC3 토글 (LED 깜박임)
+ 3a4:	c8 e0       	ldi	r28, 0x08	; 8
+					PORTB &= ~(1 << PB1);	// PB1 LOW
+					PORTB &= ~(1 << PB2);	// PB2 LOW
 					break;
 
-				case 0x01: // moter start
-					T_AC_Cnt = 0x02;
- 36e:	d2 e0       	ldi	r29, 0x02	; 2
-					PORTB &= ~(1 << PB1);
+				case 0x01:	// 모터 시작 준비
+					T_AC_Cnt = 0x02;		// 다음 상태로 전환
+ 3a6:	d2 e0       	ldi	r29, 0x02	; 2
+					PORTB &= ~(1 << PB1);	// 모든 드라이브 신호 LOW
 					PORTB &= ~(1 << PB2);
-					time_delay_motor = 1;
- 370:	01 e0       	ldi	r16, 0x01	; 1
- 372:	10 e0       	ldi	r17, 0x00	; 0
-	T_timeOut = TIMEOUT; // 초기 타이머
-	T_AC_Cnt = 1;
-	while (1)
-	{
+					time_delay_motor = 1;	// 1초 대기 설정
+ 3a8:	01 e0       	ldi	r16, 0x01	; 1
+ 3aa:	10 e0       	ldi	r17, 0x00	; 0
+ 3ac:	3f c0       	rjmp	.+126    	; 0x42c <__LOCK_REGION_LENGTH__+0x2c>
+			}
 
-		switch (read_input())
- 374:	74 de       	rcall	.-792    	; 0x5e <read_input>
- 376:	82 30       	cpi	r24, 0x02	; 2
- 378:	91 f4       	brne	.+36     	; 0x39e <main+0xbc>
+			_delay_ms(100);				// 100ms 대기
+			break;						// 초기화 완료 후 메인 루프로
+		}
+		else if (F_MoterBi == 1)	// 역방향 모드
+ 3ae:	81 30       	cpi	r24, 0x01	; 1
+ 3b0:	49 f6       	brne	.-110    	; 0x344 <main+0x36>
 		{
-
-		case 0x02:
-
-			InputSwitch_PD3_PD4();
- 37a:	87 de       	rcall	.-754    	; 0x8a <InputSwitch_PD3_PD4>
-			TimeOut();
- 37c:	9c df       	rcall	.-200    	; 0x2b6 <TimeOut>
-			timeOutcheckB = 0;
- 37e:	10 92 75 00 	sts	0x0075, r1	; 0x800075 <timeOutcheckB>
+			if (!(PIND & (1 << PD4)))	// PD4 스위치가 눌려있으면
+ 3b2:	84 99       	sbic	0x10, 4	; 16
+ 3b4:	06 c0       	rjmp	.+12     	; 0x3c2 <main+0xb4>
+			{
+				F_MoterBi_T3 = 0;		// 모터 전환 플래그 CLEAR
+ 3b6:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+				MoterEn_Timer = 50;		// 모터 활성화 타이머 설정
+ 3ba:	82 e3       	ldi	r24, 0x32	; 50
+ 3bc:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
+ 3c0:	dd cf       	rjmp	.-70     	; 0x37c <main+0x6e>
+			}
+			else
+			{
+				F_MoterBi_T3 = 1;		// 모터 전환 플래그 SET
+ 3c2:	80 93 7e 00 	sts	0x007E, r24	; 0x80007e <F_MoterBi_T3>
+ 3c6:	da cf       	rjmp	.-76     	; 0x37c <main+0x6e>
+	{
+		// 입력 신호 읽기 및 스위치 이벤트 처리
+		switch (read_input())
+		{
+		case 0x02:	// PD5 = LOW 신호 (정상 작동 조건)
+			InputSwitch_PD3_PD4();		// PD3, PD4, PD1 스위치 처리
+ 3c8:	60 de       	rcall	.-832    	; 0x8a <InputSwitch_PD3_PD4>
+			TimeOut();					// 타임아웃 기능 처리
+ 3ca:	67 df       	rcall	.-306    	; 0x29a <TimeOut>
+			timeOutcheckB = 0;			// 타임아웃 플래그 초기화
+ 3cc:	10 92 75 00 	sts	0x0075, r1	; 0x800075 <timeOutcheckB>
+			
+			// 100ms마다 LED 토글 (상태 표시)
 			if (timer_overflow_count >= 5)
- 382:	80 91 97 00 	lds	r24, 0x0097	; 0x800097 <timer_overflow_count>
- 386:	90 91 98 00 	lds	r25, 0x0098	; 0x800098 <timer_overflow_count+0x1>
- 38a:	05 97       	sbiw	r24, 0x05	; 5
- 38c:	98 f0       	brcs	.+38     	; 0x3b4 <main+0xd2>
+ 3d0:	80 91 97 00 	lds	r24, 0x0097	; 0x800097 <timer_overflow_count>
+ 3d4:	90 91 98 00 	lds	r25, 0x0098	; 0x800098 <timer_overflow_count+0x1>
+ 3d8:	05 97       	sbiw	r24, 0x05	; 5
+ 3da:	38 f0       	brcs	.+14     	; 0x3ea <main+0xdc>
 			{
 				timer_overflow_count = 0;
- 38e:	10 92 98 00 	sts	0x0098, r1	; 0x800098 <timer_overflow_count+0x1>
- 392:	10 92 97 00 	sts	0x0097, r1	; 0x800097 <timer_overflow_count>
-				PORTC ^= (1 << PC3);
- 396:	85 b3       	in	r24, 0x15	; 21
- 398:	8c 27       	eor	r24, r28
- 39a:	85 bb       	out	0x15, r24	; 21
- 39c:	0b c0       	rjmp	.+22     	; 0x3b4 <main+0xd2>
+ 3dc:	10 92 98 00 	sts	0x0098, r1	; 0x800098 <timer_overflow_count+0x1>
+ 3e0:	10 92 97 00 	sts	0x0097, r1	; 0x800097 <timer_overflow_count>
+				PORTC ^= (1 << PC3);	// PC3 토글 (LED 깜박임)
+ 3e4:	85 b3       	in	r24, 0x15	; 21
+ 3e6:	8c 27       	eor	r24, r28
+ 3e8:	85 bb       	out	0x15, r24	; 21
+		}
+
+		// ====================================================================
+		// 모터 드라이버 제어 (Motor Driver Control)
+		// ====================================================================
+		if ((moter_en) || (MoterEn_Timer))	// PD1 스위치 활성화 또는 타이머 활성화
+ 3ea:	80 91 6d 00 	lds	r24, 0x006D	; 0x80006d <moter_en>
+ 3ee:	88 23       	and	r24, r24
+ 3f0:	61 f1       	breq	.+88     	; 0x44a <__LOCK_REGION_LENGTH__+0x4a>
+		{
+			if ((time_delay == 0))		// 시간 지연 완료 시에만 모터 제어
+ 3f2:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
+ 3f6:	81 11       	cpse	r24, r1
+ 3f8:	45 c0       	rjmp	.+138    	; 0x484 <__stack+0x25>
+			{
+				switch (T_AC_Cnt)
+ 3fa:	80 91 96 00 	lds	r24, 0x0096	; 0x800096 <T_AC_Cnt>
+ 3fe:	81 30       	cpi	r24, 0x01	; 1
+ 400:	49 f5       	brne	.+82     	; 0x454 <__LOCK_REGION_LENGTH__+0x54>
+					PORTB &= ~(1 << PB1);	// PB1 LOW
+					PORTB &= ~(1 << PB2);	// PB2 LOW
+					break;
+
+				case 0x01:	// 모터 시작 준비
+					T_AC_Cnt = 0x02;		// 다음 상태로 전환
+ 402:	d0 93 96 00 	sts	0x0096, r29	; 0x800096 <T_AC_Cnt>
+					PORTB &= ~(1 << PB1);	// 모든 드라이브 신호 LOW
+ 406:	c1 98       	cbi	0x18, 1	; 24
+					PORTB &= ~(1 << PB2);
+ 408:	c2 98       	cbi	0x18, 2	; 24
+					time_delay_motor = 1;	// 1초 대기 설정
+ 40a:	10 93 78 00 	sts	0x0078, r17	; 0x800078 <time_delay_motor+0x1>
+ 40e:	00 93 77 00 	sts	0x0077, r16	; 0x800077 <time_delay_motor>
+		}
+
+		// ====================================================================
+		// EEPROM 쓰기 처리 (EEPROM Write)
+		// ====================================================================
+		if (eeprom_en)
+ 412:	80 91 6f 00 	lds	r24, 0x006F	; 0x80006f <eeprom_en>
+ 416:	88 23       	and	r24, r24
+ 418:	49 f0       	breq	.+18     	; 0x42c <__LOCK_REGION_LENGTH__+0x2c>
+		{
+			// 현재 모터 방향을 EEPROM에 저장
+			eeprom_write_byte((uint8_t *)save_1, F_MoterBi);
+ 41a:	60 91 7f 00 	lds	r22, 0x007F	; 0x80007f <F_MoterBi>
+ 41e:	80 91 60 00 	lds	r24, 0x0060	; 0x800060 <__DATA_REGION_ORIGIN__>
+ 422:	90 91 61 00 	lds	r25, 0x0061	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
+ 426:	d7 d0       	rcall	.+430    	; 0x5d6 <eeprom_write_byte>
+			eeprom_en = 0;				// 쓰기 완료 후 플래그 CLEAR
+ 428:	10 92 6f 00 	sts	0x006F, r1	; 0x80006f <eeprom_en>
+	T_AC_Cnt = 1;						// AC 사이클 카운터 시작
+	
+	while (1)
+	{
+		// 입력 신호 읽기 및 스위치 이벤트 처리
+		switch (read_input())
+ 42c:	18 de       	rcall	.-976    	; 0x5e <read_input>
+ 42e:	82 30       	cpi	r24, 0x02	; 2
+ 430:	59 f2       	breq	.-106    	; 0x3c8 <main+0xba>
+				PORTC ^= (1 << PC3);	// PC3 토글 (LED 깜박임)
 			}
 			break;
 
-		default:
-			T_AC_Cnt = 0;
- 39e:	10 92 96 00 	sts	0x0096, r1	; 0x800096 <T_AC_Cnt>
-			F_MoterBi = 0;
- 3a2:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
-			F_MoterBi_T3 = 0;
- 3a6:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
-			// TimeOut2();
-			timeOutcheckB = 0;
- 3aa:	10 92 75 00 	sts	0x0075, r1	; 0x800075 <timeOutcheckB>
+		default:	// 잘못된 입력 또는 에러 조건
+			T_AC_Cnt = 0;				// AC 사이클 카운터 정지
+ 432:	10 92 96 00 	sts	0x0096, r1	; 0x800096 <T_AC_Cnt>
+			F_MoterBi = 0;				// 모터 방향 리셋
+ 436:	10 92 7f 00 	sts	0x007F, r1	; 0x80007f <F_MoterBi>
+			F_MoterBi_T3 = 0;			// 모터 전환 플래그 리셋
+ 43a:	10 92 7e 00 	sts	0x007E, r1	; 0x80007e <F_MoterBi_T3>
+			timeOutcheckB = 0;			// 타임아웃 플래그 초기화
+ 43e:	10 92 75 00 	sts	0x0075, r1	; 0x800075 <timeOutcheckB>
 			timeOutcheckA = 0;
- 3ae:	10 92 76 00 	sts	0x0076, r1	; 0x800076 <timeOutcheckA>
-			PORTC |= (1 << PC3);
- 3b2:	ab 9a       	sbi	0x15, 3	; 21
-
+ 442:	10 92 76 00 	sts	0x0076, r1	; 0x800076 <timeOutcheckA>
+			PORTC |= (1 << PC3);		// PC3 HIGH (LED ON)
+ 446:	ab 9a       	sbi	0x15, 3	; 21
 			break;
+ 448:	d0 cf       	rjmp	.-96     	; 0x3ea <main+0xdc>
 		}
 
-		if ((moter_en) || (MoterEn_Timer))
- 3b4:	80 91 6d 00 	lds	r24, 0x006D	; 0x80006d <moter_en>
- 3b8:	81 11       	cpse	r24, r1
- 3ba:	04 c0       	rjmp	.+8      	; 0x3c4 <main+0xe2>
- 3bc:	80 91 70 00 	lds	r24, 0x0070	; 0x800070 <MoterEn_Timer>
- 3c0:	88 23       	and	r24, r24
- 3c2:	49 f1       	breq	.+82     	; 0x416 <__LOCK_REGION_LENGTH__+0x16>
+		// ====================================================================
+		// 모터 드라이버 제어 (Motor Driver Control)
+		// ====================================================================
+		if ((moter_en) || (MoterEn_Timer))	// PD1 스위치 활성화 또는 타이머 활성화
+ 44a:	80 91 70 00 	lds	r24, 0x0070	; 0x800070 <MoterEn_Timer>
+ 44e:	88 23       	and	r24, r24
+ 450:	c9 f0       	breq	.+50     	; 0x484 <__stack+0x25>
+ 452:	cf cf       	rjmp	.-98     	; 0x3f2 <main+0xe4>
 		{
-
-			if ((time_delay == 0))
- 3c4:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
- 3c8:	81 11       	cpse	r24, r1
- 3ca:	25 c0       	rjmp	.+74     	; 0x416 <__LOCK_REGION_LENGTH__+0x16>
+			if ((time_delay == 0))		// 시간 지연 완료 시에만 모터 제어
 			{
 				switch (T_AC_Cnt)
- 3cc:	80 91 96 00 	lds	r24, 0x0096	; 0x800096 <T_AC_Cnt>
- 3d0:	81 30       	cpi	r24, 0x01	; 1
- 3d2:	21 f0       	breq	.+8      	; 0x3dc <main+0xfa>
- 3d4:	00 f1       	brcs	.+64     	; 0x416 <__LOCK_REGION_LENGTH__+0x16>
- 3d6:	82 30       	cpi	r24, 0x02	; 2
- 3d8:	51 f0       	breq	.+20     	; 0x3ee <main+0x10c>
- 3da:	18 c0       	rjmp	.+48     	; 0x40c <__LOCK_REGION_LENGTH__+0xc>
-					PORTB &= ~(1 << PB1);
+ 454:	81 30       	cpi	r24, 0x01	; 1
+ 456:	b0 f0       	brcs	.+44     	; 0x484 <__stack+0x25>
+ 458:	82 30       	cpi	r24, 0x02	; 2
+ 45a:	79 f4       	brne	.+30     	; 0x47a <__stack+0x1b>
 					PORTB &= ~(1 << PB2);
+					time_delay_motor = 1;	// 1초 대기 설정
 					break;
 
-				case 0x01: // moter start
-					T_AC_Cnt = 0x02;
- 3dc:	d0 93 96 00 	sts	0x0096, r29	; 0x800096 <T_AC_Cnt>
-					PORTB &= ~(1 << PB1);
- 3e0:	c1 98       	cbi	0x18, 1	; 24
-					PORTB &= ~(1 << PB2);
- 3e2:	c2 98       	cbi	0x18, 2	; 24
-					time_delay_motor = 1;
- 3e4:	10 93 78 00 	sts	0x0078, r17	; 0x800078 <time_delay_motor+0x1>
- 3e8:	00 93 77 00 	sts	0x0077, r16	; 0x800077 <time_delay_motor>
-					break;
- 3ec:	16 c0       	rjmp	.+44     	; 0x41a <__LOCK_REGION_LENGTH__+0x1a>
-
-				case 0x02: // 2sec active motor
-
-					if (time_delay_motor == 0)
- 3ee:	80 91 77 00 	lds	r24, 0x0077	; 0x800077 <time_delay_motor>
- 3f2:	90 91 78 00 	lds	r25, 0x0078	; 0x800078 <time_delay_motor+0x1>
- 3f6:	89 2b       	or	r24, r25
- 3f8:	81 f4       	brne	.+32     	; 0x41a <__LOCK_REGION_LENGTH__+0x1a>
+				case 0x02:	// 1초 대기 후 모터 구동
+					if (time_delay_motor == 0)	// 1초 경과 후
+ 45c:	80 91 77 00 	lds	r24, 0x0077	; 0x800077 <time_delay_motor>
+ 460:	90 91 78 00 	lds	r25, 0x0078	; 0x800078 <time_delay_motor+0x1>
+ 464:	89 2b       	or	r24, r25
+ 466:	a9 f6       	brne	.-86     	; 0x412 <__LOCK_REGION_LENGTH__+0x12>
 					{
-						if (F_MoterBi == 1)
- 3fa:	80 91 7f 00 	lds	r24, 0x007F	; 0x80007f <F_MoterBi>
- 3fe:	81 30       	cpi	r24, 0x01	; 1
- 400:	11 f4       	brne	.+4      	; 0x406 <__LOCK_REGION_LENGTH__+0x6>
+						if (F_MoterBi == 1)		// 역방향
+ 468:	80 91 7f 00 	lds	r24, 0x007F	; 0x80007f <F_MoterBi>
+ 46c:	81 30       	cpi	r24, 0x01	; 1
+ 46e:	11 f4       	brne	.+4      	; 0x474 <__stack+0x15>
 						{
-							PORTB |= (1 << PB1);
- 402:	c1 9a       	sbi	0x18, 1	; 24
- 404:	09 c0       	rjmp	.+18     	; 0x418 <__LOCK_REGION_LENGTH__+0x18>
-							PORTB &= ~(1 << PB2);
+							PORTB |= (1 << PB1);	// PB1 HIGH
+ 470:	c1 9a       	sbi	0x18, 1	; 24
+ 472:	09 c0       	rjmp	.+18     	; 0x486 <__stack+0x27>
+							PORTB &= ~(1 << PB2);	// PB2 LOW
 						}
-						else
+						else					// 정방향
 						{
-							PORTB &= ~(1 << PB1);
- 406:	c1 98       	cbi	0x18, 1	; 24
-							PORTB |= (1 << PB2);
- 408:	c2 9a       	sbi	0x18, 2	; 24
- 40a:	07 c0       	rjmp	.+14     	; 0x41a <__LOCK_REGION_LENGTH__+0x1a>
+							PORTB &= ~(1 << PB1);	// PB1 LOW
+ 474:	c1 98       	cbi	0x18, 1	; 24
+							PORTB |= (1 << PB2);	// PB2 HIGH
+ 476:	c2 9a       	sbi	0x18, 2	; 24
+ 478:	cc cf       	rjmp	.-104    	; 0x412 <__LOCK_REGION_LENGTH__+0x12>
+						}
 					}
-
 					break;
 
-				default:
-					PORTB &= ~(1 << PB1);
- 40c:	c1 98       	cbi	0x18, 1	; 24
+				default:	// 기타 상태
+					PORTB &= ~(1 << PB1);	// 모터 정지
+ 47a:	c1 98       	cbi	0x18, 1	; 24
 					PORTB &= ~(1 << PB2);
- 40e:	c2 98       	cbi	0x18, 2	; 24
-					T_AC_Cnt = 0;
- 410:	10 92 96 00 	sts	0x0096, r1	; 0x800096 <T_AC_Cnt>
+ 47c:	c2 98       	cbi	0x18, 2	; 24
+					T_AC_Cnt = 0;			// 상태 리셋
+ 47e:	10 92 96 00 	sts	0x0096, r1	; 0x800096 <T_AC_Cnt>
 					break;
- 414:	02 c0       	rjmp	.+4      	; 0x41a <__LOCK_REGION_LENGTH__+0x1a>
-				PORTB &= ~(1 << PB2);
+ 482:	c7 cf       	rjmp	.-114    	; 0x412 <__LOCK_REGION_LENGTH__+0x12>
 			}
 		}
 		else
 		{
+			// moter_en과 MoterEn_Timer가 모두 비활성화되면 모터 정지
 			PORTB &= ~(1 << PB1);
- 416:	c1 98       	cbi	0x18, 1	; 24
+ 484:	c1 98       	cbi	0x18, 1	; 24
 			PORTB &= ~(1 << PB2);
- 418:	c2 98       	cbi	0x18, 2	; 24
-		}
+ 486:	c2 98       	cbi	0x18, 2	; 24
+ 488:	c4 cf       	rjmp	.-120    	; 0x412 <__LOCK_REGION_LENGTH__+0x12>
 
-		if (eeprom_en)
- 41a:	80 91 6f 00 	lds	r24, 0x006F	; 0x80006f <eeprom_en>
- 41e:	88 23       	and	r24, r24
- 420:	09 f4       	brne	.+2      	; 0x424 <__LOCK_REGION_LENGTH__+0x24>
- 422:	a8 cf       	rjmp	.-176    	; 0x374 <main+0x92>
-		{
+0000048a <__vector_9>:
+uint8_t time_10ms = 0;		// 10ms 카운터
+uint8_t time_100ms = 0;		// 100ms 카운터
 
-			{
-				eeprom_write_byte((uint8_t *)save_1, F_MoterBi); //  write the byte 64 to location 23 of the EEPROM
- 424:	60 91 7f 00 	lds	r22, 0x007F	; 0x80007f <F_MoterBi>
- 428:	80 91 60 00 	lds	r24, 0x0060	; 0x800060 <__DATA_REGION_ORIGIN__>
- 42c:	90 91 61 00 	lds	r25, 0x0061	; 0x800061 <__DATA_REGION_ORIGIN__+0x1>
- 430:	a9 d0       	rcall	.+338    	; 0x584 <eeprom_write_byte>
-				// eeprom_write_byte( (uint8_t *)save_1+1, T_timeoutPD4); //  write the byte 64 to location 23 of the EEPROM
-				eeprom_en = 0;
- 432:	10 92 6f 00 	sts	0x006F, r1	; 0x80006f <eeprom_en>
- 436:	9e cf       	rjmp	.-196    	; 0x374 <main+0x92>
-
-00000438 <__vector_9>:
-uint8_t time_1ms = 0;
-uint8_t time_10ms = 0;
-uint8_t time_100ms = 0;
-
+// Timer0 오버플로우 인터럽트 핸들러 (1ms 주기)
 ISR(TIMER0_OVF_vect)
 {
- 438:	1f 92       	push	r1
- 43a:	0f 92       	push	r0
- 43c:	0f b6       	in	r0, 0x3f	; 63
- 43e:	0f 92       	push	r0
- 440:	11 24       	eor	r1, r1
- 442:	8f 93       	push	r24
- 444:	9f 93       	push	r25
- 446:	af 93       	push	r26
- 448:	bf 93       	push	r27
-	// 타이머0 초기값 설정 (195)
+ 48a:	1f 92       	push	r1
+ 48c:	0f 92       	push	r0
+ 48e:	0f b6       	in	r0, 0x3f	; 63
+ 490:	0f 92       	push	r0
+ 492:	11 24       	eor	r1, r1
+ 494:	8f 93       	push	r24
+ 496:	9f 93       	push	r25
+ 498:	af 93       	push	r26
+ 49a:	bf 93       	push	r27
+	// 타이머0 초기값 재설정 (다음 오버플로우까지 1ms 대기)
 	TCNT0 = 6;
- 44a:	86 e0       	ldi	r24, 0x06	; 6
- 44c:	82 bf       	out	0x32, r24	; 50
+ 49c:	86 e0       	ldi	r24, 0x06	; 6
+ 49e:	82 bf       	out	0x32, r24	; 50
 
-	// 타이머 오버플로우 카운터 증가
-	timer_millis++;
- 44e:	80 91 92 00 	lds	r24, 0x0092	; 0x800092 <timer_millis>
- 452:	90 91 93 00 	lds	r25, 0x0093	; 0x800093 <timer_millis+0x1>
- 456:	a0 91 94 00 	lds	r26, 0x0094	; 0x800094 <timer_millis+0x2>
- 45a:	b0 91 95 00 	lds	r27, 0x0095	; 0x800095 <timer_millis+0x3>
- 45e:	01 96       	adiw	r24, 0x01	; 1
- 460:	a1 1d       	adc	r26, r1
- 462:	b1 1d       	adc	r27, r1
- 464:	80 93 92 00 	sts	0x0092, r24	; 0x800092 <timer_millis>
- 468:	90 93 93 00 	sts	0x0093, r25	; 0x800093 <timer_millis+0x1>
- 46c:	a0 93 94 00 	sts	0x0094, r26	; 0x800094 <timer_millis+0x2>
- 470:	b0 93 95 00 	sts	0x0095, r27	; 0x800095 <timer_millis+0x3>
-	time_1ms++;
- 474:	80 91 68 00 	lds	r24, 0x0068	; 0x800068 <time_1ms>
- 478:	8f 5f       	subi	r24, 0xFF	; 255
-	if (time_1ms >= 10)
- 47a:	8a 30       	cpi	r24, 0x0A	; 10
- 47c:	18 f4       	brcc	.+6      	; 0x484 <__stack+0x25>
-	// 타이머0 초기값 설정 (195)
-	TCNT0 = 6;
-
-	// 타이머 오버플로우 카운터 증가
-	timer_millis++;
-	time_1ms++;
- 47e:	80 93 68 00 	sts	0x0068, r24	; 0x800068 <time_1ms>
- 482:	07 c0       	rjmp	.+14     	; 0x492 <__stack+0x33>
-	if (time_1ms >= 10)
-	{
-		time_1ms = 0;
- 484:	10 92 68 00 	sts	0x0068, r1	; 0x800068 <time_1ms>
-		time_10ms++;
- 488:	80 91 67 00 	lds	r24, 0x0067	; 0x800067 <time_10ms>
- 48c:	8f 5f       	subi	r24, 0xFF	; 255
- 48e:	80 93 67 00 	sts	0x0067, r24	; 0x800067 <time_10ms>
-	}
-	if (time_10ms >= 10) // 100ms
- 492:	80 91 67 00 	lds	r24, 0x0067	; 0x800067 <time_10ms>
- 496:	8a 30       	cpi	r24, 0x0A	; 10
- 498:	00 f1       	brcs	.+64     	; 0x4da <__stack+0x7b>
-	{
-		time_10ms = 0;
- 49a:	10 92 67 00 	sts	0x0067, r1	; 0x800067 <time_10ms>
-		time_100ms++;
- 49e:	80 91 66 00 	lds	r24, 0x0066	; 0x800066 <__data_end>
- 4a2:	8f 5f       	subi	r24, 0xFF	; 255
- 4a4:	80 93 66 00 	sts	0x0066, r24	; 0x800066 <__data_end>
-		timer_overflow_count++;
- 4a8:	80 91 97 00 	lds	r24, 0x0097	; 0x800097 <timer_overflow_count>
- 4ac:	90 91 98 00 	lds	r25, 0x0098	; 0x800098 <timer_overflow_count+0x1>
+	// ====================================================================
+	// 1ms 단위 타이머 관리
+	// ====================================================================
+	timer_millis++;			// 전체 경과 시간 증가 (1ms씩)
+ 4a0:	80 91 92 00 	lds	r24, 0x0092	; 0x800092 <timer_millis>
+ 4a4:	90 91 93 00 	lds	r25, 0x0093	; 0x800093 <timer_millis+0x1>
+ 4a8:	a0 91 94 00 	lds	r26, 0x0094	; 0x800094 <timer_millis+0x2>
+ 4ac:	b0 91 95 00 	lds	r27, 0x0095	; 0x800095 <timer_millis+0x3>
  4b0:	01 96       	adiw	r24, 0x01	; 1
- 4b2:	90 93 98 00 	sts	0x0098, r25	; 0x800098 <timer_overflow_count+0x1>
- 4b6:	80 93 97 00 	sts	0x0097, r24	; 0x800097 <timer_overflow_count>
+ 4b2:	a1 1d       	adc	r26, r1
+ 4b4:	b1 1d       	adc	r27, r1
+ 4b6:	80 93 92 00 	sts	0x0092, r24	; 0x800092 <timer_millis>
+ 4ba:	90 93 93 00 	sts	0x0093, r25	; 0x800093 <timer_millis+0x1>
+ 4be:	a0 93 94 00 	sts	0x0094, r26	; 0x800094 <timer_millis+0x2>
+ 4c2:	b0 93 95 00 	sts	0x0095, r27	; 0x800095 <timer_millis+0x3>
+	time_1ms++;				// 1ms 카운터 증가
+ 4c6:	80 91 68 00 	lds	r24, 0x0068	; 0x800068 <time_1ms>
+ 4ca:	8f 5f       	subi	r24, 0xFF	; 255
 
-		if (MoterEn_Timer)
- 4ba:	80 91 70 00 	lds	r24, 0x0070	; 0x800070 <MoterEn_Timer>
- 4be:	88 23       	and	r24, r24
- 4c0:	19 f0       	breq	.+6      	; 0x4c8 <__stack+0x69>
-			MoterEn_Timer--;
- 4c2:	81 50       	subi	r24, 0x01	; 1
- 4c4:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
+	// ====================================================================
+	// 10ms 단위 타이머 생성
+	// ====================================================================
+	if (time_1ms >= 10)		// 10번의 1ms = 10ms 경과
+ 4cc:	8a 30       	cpi	r24, 0x0A	; 10
+ 4ce:	18 f4       	brcc	.+6      	; 0x4d6 <__vector_9+0x4c>
 
-		if (time_delay)
- 4c8:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
- 4cc:	88 23       	and	r24, r24
- 4ce:	29 f0       	breq	.+10     	; 0x4da <__stack+0x7b>
-			time_delay--;
- 4d0:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
- 4d4:	81 50       	subi	r24, 0x01	; 1
- 4d6:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
-	}
-	if (time_100ms >= 10) // 1sec
- 4da:	80 91 66 00 	lds	r24, 0x0066	; 0x800066 <__data_end>
- 4de:	8a 30       	cpi	r24, 0x0A	; 10
- 4e0:	08 f4       	brcc	.+2      	; 0x4e4 <__stack+0x85>
- 4e2:	3f c0       	rjmp	.+126    	; 0x562 <__stack+0x103>
+	// ====================================================================
+	// 1ms 단위 타이머 관리
+	// ====================================================================
+	timer_millis++;			// 전체 경과 시간 증가 (1ms씩)
+	time_1ms++;				// 1ms 카운터 증가
+ 4d0:	80 93 68 00 	sts	0x0068, r24	; 0x800068 <time_1ms>
+ 4d4:	07 c0       	rjmp	.+14     	; 0x4e4 <__vector_9+0x5a>
+	// ====================================================================
+	// 10ms 단위 타이머 생성
+	// ====================================================================
+	if (time_1ms >= 10)		// 10번의 1ms = 10ms 경과
 	{
-		time_100ms = 0;
- 4e4:	10 92 66 00 	sts	0x0066, r1	; 0x800066 <__data_end>
-		if (time_delay_motor)
- 4e8:	80 91 77 00 	lds	r24, 0x0077	; 0x800077 <time_delay_motor>
- 4ec:	90 91 78 00 	lds	r25, 0x0078	; 0x800078 <time_delay_motor+0x1>
- 4f0:	00 97       	sbiw	r24, 0x00	; 0
- 4f2:	29 f0       	breq	.+10     	; 0x4fe <__stack+0x9f>
-		{
-			time_delay_motor--;
- 4f4:	01 97       	sbiw	r24, 0x01	; 1
- 4f6:	90 93 78 00 	sts	0x0078, r25	; 0x800078 <time_delay_motor+0x1>
- 4fa:	80 93 77 00 	sts	0x0077, r24	; 0x800077 <time_delay_motor>
-		}
-		if (T_timeoutPDDD)
- 4fe:	80 91 72 00 	lds	r24, 0x0072	; 0x800072 <T_timeoutPDDD>
- 502:	88 23       	and	r24, r24
- 504:	19 f0       	breq	.+6      	; 0x50c <__stack+0xad>
-			T_timeoutPDDD--;
- 506:	81 50       	subi	r24, 0x01	; 1
- 508:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
+		time_1ms = 0;		// 1ms 카운터 초기화
+ 4d6:	10 92 68 00 	sts	0x0068, r1	; 0x800068 <time_1ms>
+		time_10ms++;		// 10ms 카운터 증가
+ 4da:	80 91 67 00 	lds	r24, 0x0067	; 0x800067 <time_10ms>
+ 4de:	8f 5f       	subi	r24, 0xFF	; 255
+ 4e0:	80 93 67 00 	sts	0x0067, r24	; 0x800067 <time_10ms>
+	}
 
-		if (T_timeoutPD4)
- 50c:	80 91 73 00 	lds	r24, 0x0073	; 0x800073 <T_timeoutPD4>
+	// ====================================================================
+	// 100ms 단위 타이머 생성 및 카운터 감소
+	// ====================================================================
+	if (time_10ms >= 10)	// 10번의 10ms = 100ms 경과
+ 4e4:	80 91 67 00 	lds	r24, 0x0067	; 0x800067 <time_10ms>
+ 4e8:	8a 30       	cpi	r24, 0x0A	; 10
+ 4ea:	00 f1       	brcs	.+64     	; 0x52c <__vector_9+0xa2>
+	{
+		time_10ms = 0;		// 10ms 카운터 초기화
+ 4ec:	10 92 67 00 	sts	0x0067, r1	; 0x800067 <time_10ms>
+		time_100ms++;		// 100ms 카운터 증가
+ 4f0:	80 91 66 00 	lds	r24, 0x0066	; 0x800066 <__data_end>
+ 4f4:	8f 5f       	subi	r24, 0xFF	; 255
+ 4f6:	80 93 66 00 	sts	0x0066, r24	; 0x800066 <__data_end>
+		timer_overflow_count++;	// 오버플로우 카운터 증가 (LED 깜박임 용)
+ 4fa:	80 91 97 00 	lds	r24, 0x0097	; 0x800097 <timer_overflow_count>
+ 4fe:	90 91 98 00 	lds	r25, 0x0098	; 0x800098 <timer_overflow_count+0x1>
+ 502:	01 96       	adiw	r24, 0x01	; 1
+ 504:	90 93 98 00 	sts	0x0098, r25	; 0x800098 <timer_overflow_count+0x1>
+ 508:	80 93 97 00 	sts	0x0097, r24	; 0x800097 <timer_overflow_count>
+
+		// 모터 활성화 타이머 감소 (100ms 단위)
+		if (MoterEn_Timer)
+ 50c:	80 91 70 00 	lds	r24, 0x0070	; 0x800070 <MoterEn_Timer>
  510:	88 23       	and	r24, r24
- 512:	19 f0       	breq	.+6      	; 0x51a <__stack+0xbb>
-			T_timeoutPD4--;
+ 512:	19 f0       	breq	.+6      	; 0x51a <__vector_9+0x90>
+			MoterEn_Timer--;	// 매 100ms마다 1씩 감소
  514:	81 50       	subi	r24, 0x01	; 1
- 516:	80 93 73 00 	sts	0x0073, r24	; 0x800073 <T_timeoutPD4>
+ 516:	80 93 70 00 	sts	0x0070, r24	; 0x800070 <MoterEn_Timer>
 
+		// 시간 지연 카운터 감소 (100ms 단위)
+		if (time_delay)
+ 51a:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
+ 51e:	88 23       	and	r24, r24
+ 520:	29 f0       	breq	.+10     	; 0x52c <__vector_9+0xa2>
+			time_delay--;		// 매 100ms마다 1씩 감소
+ 522:	80 91 7d 00 	lds	r24, 0x007D	; 0x80007d <time_delay>
+ 526:	81 50       	subi	r24, 0x01	; 1
+ 528:	80 93 7d 00 	sts	0x007D, r24	; 0x80007d <time_delay>
+	}
+
+	// ====================================================================
+	// 1초 단위 타이머 생성 및 초 단위 카운터들 감소
+	// ====================================================================
+	if (time_100ms >= 10)	// 10번의 100ms = 1초 경과
+ 52c:	80 91 66 00 	lds	r24, 0x0066	; 0x800066 <__data_end>
+ 530:	8a 30       	cpi	r24, 0x0A	; 10
+ 532:	08 f4       	brcc	.+2      	; 0x536 <__vector_9+0xac>
+ 534:	3f c0       	rjmp	.+126    	; 0x5b4 <__vector_9+0x12a>
+	{
+		time_100ms = 0;		// 100ms 카운터 초기화
+ 536:	10 92 66 00 	sts	0x0066, r1	; 0x800066 <__data_end>
+
+		// 모터 시작 지연 타이머 감소 (1초 단위)
+		// 모터 구동 전 대기 시간 관리
+		if (time_delay_motor)
+ 53a:	80 91 77 00 	lds	r24, 0x0077	; 0x800077 <time_delay_motor>
+ 53e:	90 91 78 00 	lds	r25, 0x0078	; 0x800078 <time_delay_motor+0x1>
+ 542:	00 97       	sbiw	r24, 0x00	; 0
+ 544:	29 f0       	breq	.+10     	; 0x550 <__vector_9+0xc6>
+		{
+			time_delay_motor--;	// 1초마다 1씩 감소
+ 546:	01 97       	sbiw	r24, 0x01	; 1
+ 548:	90 93 78 00 	sts	0x0078, r25	; 0x800078 <time_delay_motor+0x1>
+ 54c:	80 93 77 00 	sts	0x0077, r24	; 0x800077 <time_delay_motor>
+		}
+
+		// 추가 타임아웃 카운터 감소 (금지 시간)
+		// 연속 스위치 입력 방지 (1초 단위)
+		if (T_timeoutPDDD)
+ 550:	80 91 72 00 	lds	r24, 0x0072	; 0x800072 <T_timeoutPDDD>
+ 554:	88 23       	and	r24, r24
+ 556:	19 f0       	breq	.+6      	; 0x55e <__vector_9+0xd4>
+			T_timeoutPDDD--;	// 1초마다 1씩 감소
+ 558:	81 50       	subi	r24, 0x01	; 1
+ 55a:	80 93 72 00 	sts	0x0072, r24	; 0x800072 <T_timeoutPDDD>
+
+		// PD4 타임아웃 카운터 감소
+		// 스위치 상태 토글 방지용
+		if (T_timeoutPD4)
+ 55e:	80 91 73 00 	lds	r24, 0x0073	; 0x800073 <T_timeoutPD4>
+ 562:	88 23       	and	r24, r24
+ 564:	19 f0       	breq	.+6      	; 0x56c <__vector_9+0xe2>
+			T_timeoutPD4--;		// 1초마다 1씩 감소
+ 566:	81 50       	subi	r24, 0x01	; 1
+ 568:	80 93 73 00 	sts	0x0073, r24	; 0x800073 <T_timeoutPD4>
+
+		// 메인 타임아웃 카운터 감소
+		// 자동 방향 전환을 위한 75초 타이머
 		if (T_timeOut)
- 51a:	80 91 7b 00 	lds	r24, 0x007B	; 0x80007b <T_timeOut>
- 51e:	90 91 7c 00 	lds	r25, 0x007C	; 0x80007c <T_timeOut+0x1>
- 522:	00 97       	sbiw	r24, 0x00	; 0
- 524:	29 f0       	breq	.+10     	; 0x530 <__stack+0xd1>
-			T_timeOut--;
- 526:	01 97       	sbiw	r24, 0x01	; 1
- 528:	90 93 7c 00 	sts	0x007C, r25	; 0x80007c <T_timeOut+0x1>
- 52c:	80 93 7b 00 	sts	0x007B, r24	; 0x80007b <T_timeOut>
+ 56c:	80 91 7b 00 	lds	r24, 0x007B	; 0x80007b <T_timeOut>
+ 570:	90 91 7c 00 	lds	r25, 0x007C	; 0x80007c <T_timeOut+0x1>
+ 574:	00 97       	sbiw	r24, 0x00	; 0
+ 576:	29 f0       	breq	.+10     	; 0x582 <__vector_9+0xf8>
+			T_timeOut--;		// 1초마다 1씩 감소
+ 578:	01 97       	sbiw	r24, 0x01	; 1
+ 57a:	90 93 7c 00 	sts	0x007C, r25	; 0x80007c <T_timeOut+0x1>
+ 57e:	80 93 7b 00 	sts	0x007B, r24	; 0x80007b <T_timeOut>
+
+		// 보조 타임아웃 카운터 감소
 		if (T_timeOut1)
- 530:	80 91 79 00 	lds	r24, 0x0079	; 0x800079 <T_timeOut1>
- 534:	90 91 7a 00 	lds	r25, 0x007A	; 0x80007a <T_timeOut1+0x1>
- 538:	00 97       	sbiw	r24, 0x00	; 0
- 53a:	29 f0       	breq	.+10     	; 0x546 <__stack+0xe7>
-			T_timeOut1--;
- 53c:	01 97       	sbiw	r24, 0x01	; 1
- 53e:	90 93 7a 00 	sts	0x007A, r25	; 0x80007a <T_timeOut1+0x1>
- 542:	80 93 79 00 	sts	0x0079, r24	; 0x800079 <T_timeOut1>
+ 582:	80 91 79 00 	lds	r24, 0x0079	; 0x800079 <T_timeOut1>
+ 586:	90 91 7a 00 	lds	r25, 0x007A	; 0x80007a <T_timeOut1+0x1>
+ 58a:	00 97       	sbiw	r24, 0x00	; 0
+ 58c:	29 f0       	breq	.+10     	; 0x598 <__vector_9+0x10e>
+			T_timeOut1--;		// 1초마다 1씩 감소
+ 58e:	01 97       	sbiw	r24, 0x01	; 1
+ 590:	90 93 7a 00 	sts	0x007A, r25	; 0x80007a <T_timeOut1+0x1>
+ 594:	80 93 79 00 	sts	0x0079, r24	; 0x800079 <T_timeOut1>
 
+		// 시작 타이머 감소
 		if (startTimer)
- 546:	80 91 6e 00 	lds	r24, 0x006E	; 0x80006e <startTimer>
- 54a:	88 23       	and	r24, r24
- 54c:	19 f0       	breq	.+6      	; 0x554 <__stack+0xf5>
-			startTimer--;
- 54e:	81 50       	subi	r24, 0x01	; 1
- 550:	80 93 6e 00 	sts	0x006E, r24	; 0x80006e <startTimer>
+ 598:	80 91 6e 00 	lds	r24, 0x006E	; 0x80006e <startTimer>
+ 59c:	88 23       	and	r24, r24
+ 59e:	19 f0       	breq	.+6      	; 0x5a6 <__vector_9+0x11c>
+			startTimer--;		// 1초마다 1씩 감소
+ 5a0:	81 50       	subi	r24, 0x01	; 1
+ 5a2:	80 93 6e 00 	sts	0x006E, r24	; 0x80006e <startTimer>
 
+		// 타임아웃 금지 카운터 감소
+		// 연속 타임아웃 방지용
 		if (timeOutCNT)
- 554:	80 91 74 00 	lds	r24, 0x0074	; 0x800074 <timeOutCNT>
- 558:	88 23       	and	r24, r24
- 55a:	19 f0       	breq	.+6      	; 0x562 <__stack+0x103>
-			timeOutCNT--;
- 55c:	81 50       	subi	r24, 0x01	; 1
- 55e:	80 93 74 00 	sts	0x0074, r24	; 0x800074 <timeOutCNT>
+ 5a6:	80 91 74 00 	lds	r24, 0x0074	; 0x800074 <timeOutCNT>
+ 5aa:	88 23       	and	r24, r24
+ 5ac:	19 f0       	breq	.+6      	; 0x5b4 <__vector_9+0x12a>
+			timeOutCNT--;		// 1초마다 1씩 감소
+ 5ae:	81 50       	subi	r24, 0x01	; 1
+ 5b0:	80 93 74 00 	sts	0x0074, r24	; 0x800074 <timeOutCNT>
 	}
 }
- 562:	bf 91       	pop	r27
- 564:	af 91       	pop	r26
- 566:	9f 91       	pop	r25
- 568:	8f 91       	pop	r24
- 56a:	0f 90       	pop	r0
- 56c:	0f be       	out	0x3f, r0	; 63
- 56e:	0f 90       	pop	r0
- 570:	1f 90       	pop	r1
- 572:	18 95       	reti
+ 5b4:	bf 91       	pop	r27
+ 5b6:	af 91       	pop	r26
+ 5b8:	9f 91       	pop	r25
+ 5ba:	8f 91       	pop	r24
+ 5bc:	0f 90       	pop	r0
+ 5be:	0f be       	out	0x3f, r0	; 63
+ 5c0:	0f 90       	pop	r0
+ 5c2:	1f 90       	pop	r1
+ 5c4:	18 95       	reti
 
-00000574 <eeprom_read_byte>:
- 574:	e1 99       	sbic	0x1c, 1	; 28
- 576:	fe cf       	rjmp	.-4      	; 0x574 <eeprom_read_byte>
- 578:	9f bb       	out	0x1f, r25	; 31
- 57a:	8e bb       	out	0x1e, r24	; 30
- 57c:	e0 9a       	sbi	0x1c, 0	; 28
- 57e:	99 27       	eor	r25, r25
- 580:	8d b3       	in	r24, 0x1d	; 29
- 582:	08 95       	ret
+000005c6 <eeprom_read_byte>:
+ 5c6:	e1 99       	sbic	0x1c, 1	; 28
+ 5c8:	fe cf       	rjmp	.-4      	; 0x5c6 <eeprom_read_byte>
+ 5ca:	9f bb       	out	0x1f, r25	; 31
+ 5cc:	8e bb       	out	0x1e, r24	; 30
+ 5ce:	e0 9a       	sbi	0x1c, 0	; 28
+ 5d0:	99 27       	eor	r25, r25
+ 5d2:	8d b3       	in	r24, 0x1d	; 29
+ 5d4:	08 95       	ret
 
-00000584 <eeprom_write_byte>:
- 584:	26 2f       	mov	r18, r22
+000005d6 <eeprom_write_byte>:
+ 5d6:	26 2f       	mov	r18, r22
 
-00000586 <eeprom_write_r18>:
- 586:	e1 99       	sbic	0x1c, 1	; 28
- 588:	fe cf       	rjmp	.-4      	; 0x586 <eeprom_write_r18>
- 58a:	9f bb       	out	0x1f, r25	; 31
- 58c:	8e bb       	out	0x1e, r24	; 30
- 58e:	2d bb       	out	0x1d, r18	; 29
- 590:	0f b6       	in	r0, 0x3f	; 63
- 592:	f8 94       	cli
- 594:	e2 9a       	sbi	0x1c, 2	; 28
- 596:	e1 9a       	sbi	0x1c, 1	; 28
- 598:	0f be       	out	0x3f, r0	; 63
- 59a:	01 96       	adiw	r24, 0x01	; 1
- 59c:	08 95       	ret
+000005d8 <eeprom_write_r18>:
+ 5d8:	e1 99       	sbic	0x1c, 1	; 28
+ 5da:	fe cf       	rjmp	.-4      	; 0x5d8 <eeprom_write_r18>
+ 5dc:	9f bb       	out	0x1f, r25	; 31
+ 5de:	8e bb       	out	0x1e, r24	; 30
+ 5e0:	2d bb       	out	0x1d, r18	; 29
+ 5e2:	0f b6       	in	r0, 0x3f	; 63
+ 5e4:	f8 94       	cli
+ 5e6:	e2 9a       	sbi	0x1c, 2	; 28
+ 5e8:	e1 9a       	sbi	0x1c, 1	; 28
+ 5ea:	0f be       	out	0x3f, r0	; 63
+ 5ec:	01 96       	adiw	r24, 0x01	; 1
+ 5ee:	08 95       	ret
 
-0000059e <_exit>:
- 59e:	f8 94       	cli
+000005f0 <_exit>:
+ 5f0:	f8 94       	cli
 
-000005a0 <__stop_program>:
- 5a0:	ff cf       	rjmp	.-2      	; 0x5a0 <__stop_program>
+000005f2 <__stop_program>:
+ 5f2:	ff cf       	rjmp	.-2      	; 0x5f2 <__stop_program>

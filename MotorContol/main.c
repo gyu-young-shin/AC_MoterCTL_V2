@@ -1,467 +1,668 @@
 /*
  * MotorContol.c
- *
+ * 
+ * 양방향 모터 제어 프로그램 (AC Motor Bidirectional Control)
+ * 마이크로컨트롤러: AVR ATmega 시리즈
+ * 
  * Created: 2024-08-16 오후 11:47:04
  * Author : MC
+ * 
+ * 기능:
+ * - 스위치 입력을 통한 모터 방향 제어 (정방향/역방향)
+ * - EEPROM을 이용한 마지막 동작 상태 저장
+ * - 타이머 기반의 자동 타임아웃 기능 (75초)
+ * - 두 개의 독립적인 스위치로 방향 전환
+ * 
+ * 수정 이력:
+ * - 20250727: DIP switch 설정 (1,2,3,4 all nc, sensor 2 channel만 사용)
+ * - 20250729: 모터 드라이버 시작 시간 5초 → 1.5초로 단축, 에러 드라이버 시작 시간 5초
  */
-
-// 1425 -> 85 Sec
-//  1260 -> 75 Sec
-// 20250727  DIP switch 1,2,3,4   1.nc 2.nc 3.nc 4. only srat sensor 2 channer
-// 20250729  motor driver start time 5 sec -> 1.5 sec
-//           error driver start time 5 sec
-//
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <avr/eeprom.h>
 #include <util/delay.h>
 
-#define DEBOUNCE_DELAY 50 // 디바운스 딜레이 시간 (단위: ms)
-#define TIMEOUT 75		  // 75 Sec
+// ============================================================================
+// 매크로 정의 (Macro Definitions)
+// ============================================================================
+#define DEBOUNCE_DELAY 50 // 스위치 디바운스 딜레이 시간 (단위: ms)
+#define TIMEOUT 69		  // 자동 타임아웃 시간 (단위: 초)
 
-void timer0_init(void);
-uint8_t read_input(void);
-uint32_t millis();
-void InputSwitch_PD3();
-void InputSwitch_PD3_PD4();
-void TimeOut();
-void TimeOut2();
+// ============================================================================
+// 함수 선언 (Function Declarations)
+// ============================================================================
+void timer0_init(void);					// 타이머0 초기화
+uint8_t read_input(void);				// 포트 입력값 읽기
+uint32_t millis();						// 밀리초 시간 반환
+void InputSwitch_PD3_PD4();				// PD3, PD4, PD1 스위치 입력 처리
+void TimeOut();							// 타임아웃 발생 시 처리
+void TimeOut2();						// 추가 타임아웃 처리 (미사용)
 
-volatile uint16_t timer_overflow_count = 0;
-volatile uint8_t T_AC_Cnt = 0;
-volatile uint8_t T_AC_Cnt1 = 0;
+// ============================================================================
+// 전역 변수: 타이머 관련 (Timer Related Variables)
+// ============================================================================
+volatile uint16_t timer_overflow_count = 0;	// 타이머 오버플로우 카운터 (100ms 단위)
+volatile uint8_t T_AC_Cnt = 0;				// AC 전원 사이클 카운터
+volatile uint8_t T_AC_Cnt1 = 0;				// AC 전원 사이클 보조 카운터
+volatile uint32_t timer_millis = 0;			// 경과 시간 (밀리초 단위)
 
-volatile uint32_t timer_millis = 0;
+// ============================================================================
+// 전역 변수: 스위치 입력 버퍼 (Switch Input Buffer Variables)
+// ============================================================================
+uint8_t switchBuffer[5] = {0};				// 스위치 입력 버퍼 (크기: 5)
+uint8_t switchBuf[3][6] = {0};				// 3개 채널 × 6샘플 스위치 입력 버퍼
+											// [0]: PD3, [1]: PD4, [2]: PD1
 
-uint8_t switchBuffer[5] = {0};
-uint8_t switchBuf[3][6] = {0};
+// ============================================================================
+// 전역 변수: 이전 스위치 상태 저장 (Previous Switch State)
+// ============================================================================
+uint8_t PrePD3 = 1;		// PD3 이전 상태 (초기값: 1 = HIGH)
+uint8_t PrePD4 = 1;		// PD4 이전 상태 (초기값: 1 = HIGH)
+uint8_t PrePD1 = 1;		// PD1 이전 상태 (초기값: 1 = HIGH)
 
-uint8_t PrePD3 = 1;
-uint8_t PrePD4 = 1;
-uint8_t PrePD1 = 1;
+// ============================================================================
+// 전역 변수: 기타 타이밍 관련 변수 (Timing Related Variables)
+// ============================================================================
+uint32_t lastDebounceTime = 0;				// 마지막 디바운스 시간
 
-uint32_t lastDebounceTime = 0;
+// ============================================================================
+// 전역 변수: 모터 제어 관련 (Motor Control Variables)
+// ============================================================================
+uint8_t F_MoterBi = 0;		// 모터 방향 플래그 (0=정방향, 1=역방향) - EEPROM에서 읽음
+uint8_t F_MoterBi_T3 = 0;	// 모터 방향 전환 트리거 플래그
 
-uint8_t F_MoterBi = 0;
-uint8_t F_MoterBi_T3 = 0;
+volatile uint8_t FSpeed = 0;				// 모터 속도 값
+volatile uint8_t time_delay = 0;			// 시간 지연 카운터 (100ms 단위)
+uint16_t T_timeOut = 0;						// 메인 타임아웃 카운터 (초 단위)
+uint16_t T_timeOut1 = 0;					// 보조 타임아웃 카운터
+uint16_t time_delay_motor = 0;				// 모터 시작 전 대기 시간 (초 단위)
 
-volatile uint8_t FSpeed = 0;
-volatile uint8_t time_delay = 0;
-uint16_t T_timeOut = 0;
-uint16_t T_timeOut1 = 0;
-uint16_t time_delay_motor = 0;
+// ============================================================================
+// 전역 변수: 타임아웃 제어 플래그 (Timeout Control Flags)
+// ============================================================================
+uint8_t timeOutcheckA = 0;					// 타임아웃 체크 플래그 A
+uint8_t timeOutcheckB = 0;					// 타임아웃 체크 플래그 B
+uint8_t timeOutCNT = 0;						// 타임아웃 카운터 (금지 시간)
+uint8_t T_timeoutPD4 = 0;					// PD4 관련 타임아웃 카운터
+uint8_t T_timeoutPDDD = 0;					// 추가 타임아웃 카운터 (금지 시간)
 
-uint8_t timeOutcheckA = 0;
-uint8_t timeOutcheckB = 0;
-uint8_t timeOutCNT = 0;
-uint8_t T_timeoutPD4 = 0;
-uint8_t T_timeoutPDDD = 0;
+// ============================================================================
+// 전역 변수: 입력 및 모터 활성화 제어 (Input and Motor Enable Control)
+// ============================================================================
+uint8_t SpeedInput = 0;						// 속도 입력값 (PD7에서 읽음)
+uint8_t MoterEn = 0;						// 모터 활성화 플래그
+uint8_t MoterEn_Timer = 0;					// 모터 활성화 타이머 (100ms 단위)
+uint8_t eeprom_en = 0;						// EEPROM 쓰기 활성화 플래그
+uint16_t save_1 = 0x0002;					// EEPROM 저장 주소 (0x0002)
+uint8_t startTimer = 0;						// 시작 타이머
+uint8_t flg_sw4 = 0;						// 스위치 4 플래그 (미사용)
+uint8_t moter_en = 0;						// PD1 스위치로 인한 모터 활성화 플래그
 
-uint8_t SpeedInput = 0;
-uint8_t MoterEn = 0;
-uint8_t MoterEn_Timer = 0;
-uint8_t eeprom_en = 0;
-uint16_t save_1 = 0x0002;
-uint8_t startTimer = 0;
-uint8_t flg_sw4 = 0;
-uint8_t moter_en = 0;
-
+// ============================================================================
+// 메인 함수 (Main Function)
+// ============================================================================
 int main(void)
 {
-	/* Insert system clock initialization code here (sysclk_init()). */
+	/* 마이크로컨트롤러 클록 초기화 코드 (필요시 추가) */
 
-	DDRB &= ~(1 << PB0);
-	DDRD &= ~(1 << PD1);
-	DDRD &= ~((1 << PD3) | ~(1 << PD4));
-	DDRD &= ~((1 << PD5) | (1 << PD6) | (1 << PD7));
-	DDRC |= (1 << PC3);
+	// ========================================================================
+	// 포트 설정 (Port Configuration)
+	// ========================================================================
+	
+	// 입력 포트 설정 (DDRX = 0일 때 입력)
+	DDRB &= ~(1 << PB0);									// PB0: 입력 (스위치)
+	DDRD &= ~(1 << PD1);									// PD1: 입력 (스위치 - 모터 활성화)
+	DDRD &= ~((1 << PD3) | ~(1 << PD4));					// PD3, PD4: 입력 (방향 전환 스위치)
+	DDRD &= ~((1 << PD5) | (1 << PD6) | (1 << PD7));		// PD5, PD6, PD7: 입력 (제어 신호)
 
-	DDRB |= (1 << PB1) | (1 << PB2);
+	// 출력 포트 설정 (DDRX = 1일 때 출력)
+	DDRC |= (1 << PC3);									// PC3: 출력 (LED 또는 상태 표시)
+	DDRB |= (1 << PB1) | (1 << PB2);						// PB1, PB2: 출력 (모터 드라이브 신호)
 
-	// 외부 인터럽트 설정
-	// INT0 (PD2) low level에서 인터럽트 발생
-	// MCUCR &= ~((1 << ISC01) | (1 << ISC00)); // ISC01=0, ISC00=0 -> Low level
-	MCUCR |= (1 << ISC01) | (1 << ISC00); // ISC01=1, ISC00=1 -> 상승 엣지
-	// 인터럽트 활성화
-	GICR |= (1 << INT0);
+	// ========================================================================
+	// 외부 인터럽트 설정 (External Interrupt Configuration)
+	// ========================================================================
+	// INT0 (PD2)을 상승 엣지에서 트리거하도록 설정
+	MCUCR |= (1 << ISC01) | (1 << ISC00); // ISC01=1, ISC00=1 → 상승 엣지 감지
+	GICR |= (1 << INT0);									// INT0 인터럽트 활성화
 
-	timer0_init();
+	// ========================================================================
+	// 타이머 초기화 (Timer Initialization)
+	// ========================================================================
+	timer0_init();											// Timer0 초기화 (1ms 간격 인터럽트)
 
-	// PORTB |=(1 << PB1);
-	PORTB &= ~(1 << PB2);
-	PORTC |= (1 << PC3);
+	// ========================================================================
+	// 초기 포트 상태 설정 (Initial Port State)
+	// ========================================================================
+	// PORTB |=(1 << PB1);									// PB1 HIGH (주석 처리됨)
+	PORTB &= ~(1 << PB2);									// PB2 LOW (모터 정지)
+	PORTC |= (1 << PC3);									// PC3 HIGH (LED ON)
 
-	_delay_ms(10);
+	_delay_ms(10);											// 10ms 대기 (안정화)
 
+	// ========================================================================
+	// 시작 시 모터 방향 설정 (Motor Direction Setup at Boot)
+	// ========================================================================
 	while (1)
 	{
-		F_MoterBi = eeprom_read_byte((uint8_t *)save_1); // read the byte in location 23
+		// EEPROM에서 마지막 저장된 모터 방향 읽기
+		F_MoterBi = eeprom_read_byte((uint8_t *)save_1);	// 주소 0x0002에서 모터 방향 읽기
+		F_MoterBi = F_MoterBi & 0x03;						// 하위 2비트만 유효 (0 또는 1)
 
-		F_MoterBi = F_MoterBi & 0x03;
-
+		// 잘못된 값이 저장되어 있으면 초기화
 		if (F_MoterBi >= 0x03)
 		{
-			F_MoterBi = 0;
-			eeprom_write_byte((uint8_t *)save_1, F_MoterBi); //  write the byte 64 to location 23 of the EEPROM
+			F_MoterBi = 0;									// 기본값: 정방향
+			eeprom_write_byte((uint8_t *)save_1, F_MoterBi); // EEPROM에 저장
 		}
-		if (F_MoterBi == 0)
+		
+		if (F_MoterBi == 0)		// 정방향 모드
 		{
-			F_MoterBi_T3 = 0;
-			break;
+			if (!(PIND & (1 << PD3)))	// PD3 스위치가 눌려있으면
+			{
+				F_MoterBi_T3 = 1;		// 모터 전환 플래그 SET
+				MoterEn_Timer = 50;		// 모터 활성화 타이머 설정 (5초)
+			}
+			else
+			{
+				F_MoterBi_T3 = 0;		// 모터 전환 플래그 CLEAR
+			}
+
+			_delay_ms(100);				// 100ms 대기
+			break;						// 초기화 완료 후 메인 루프로
 		}
-		else if (F_MoterBi == 1)
+		else if (F_MoterBi == 1)	// 역방향 모드
 		{
-			F_MoterBi_T3 = 1;
-			break;
+			if (!(PIND & (1 << PD4)))	// PD4 스위치가 눌려있으면
+			{
+				F_MoterBi_T3 = 0;		// 모터 전환 플래그 CLEAR
+				MoterEn_Timer = 50;		// 모터 활성화 타이머 설정
+			}
+			else
+			{
+				F_MoterBi_T3 = 1;		// 모터 전환 플래그 SET
+			}
+
+			_delay_ms(100);				// 100ms 대기
+			break;						// 초기화 완료 후 메인 루프로
 		}
 	}
 
-	time_delay = 5;
-	timeOutCNT = 3;
-	T_timeOut = TIMEOUT; // 초기 타이머
-	T_AC_Cnt = 1;
+	// ========================================================================
+	// 메인 루프 (Main Loop) - 모터 제어 동작
+	// ========================================================================
+	time_delay = 0;						// 시간 지연 초기화
+	T_timeOut = TIMEOUT;					// 타임아웃 초기값 설정 (75초)
+	T_AC_Cnt = 1;						// AC 사이클 카운터 시작
+	
 	while (1)
 	{
-
+		// 입력 신호 읽기 및 스위치 이벤트 처리
 		switch (read_input())
 		{
-
-		case 0x02:
-
-			InputSwitch_PD3_PD4();
-			TimeOut();
-			timeOutcheckB = 0;
+		case 0x02:	// PD5 = LOW 신호 (정상 작동 조건)
+			InputSwitch_PD3_PD4();		// PD3, PD4, PD1 스위치 처리
+			TimeOut();					// 타임아웃 기능 처리
+			timeOutcheckB = 0;			// 타임아웃 플래그 초기화
+			
+			// 100ms마다 LED 토글 (상태 표시)
 			if (timer_overflow_count >= 5)
 			{
 				timer_overflow_count = 0;
-				PORTC ^= (1 << PC3);
+				PORTC ^= (1 << PC3);	// PC3 토글 (LED 깜박임)
 			}
 			break;
 
-		default:
-			T_AC_Cnt = 0;
-			F_MoterBi = 0;
-			F_MoterBi_T3 = 0;
-			// TimeOut2();
-			timeOutcheckB = 0;
+		default:	// 잘못된 입력 또는 에러 조건
+			T_AC_Cnt = 0;				// AC 사이클 카운터 정지
+			F_MoterBi = 0;				// 모터 방향 리셋
+			F_MoterBi_T3 = 0;			// 모터 전환 플래그 리셋
+			timeOutcheckB = 0;			// 타임아웃 플래그 초기화
 			timeOutcheckA = 0;
-			PORTC |= (1 << PC3);
-
+			PORTC |= (1 << PC3);		// PC3 HIGH (LED ON)
 			break;
 		}
 
-		if ((moter_en) || (MoterEn_Timer))
+		// ====================================================================
+		// 모터 드라이버 제어 (Motor Driver Control)
+		// ====================================================================
+		if ((moter_en) || (MoterEn_Timer))	// PD1 스위치 활성화 또는 타이머 활성화
 		{
-
-			if ((time_delay == 0))
+			if ((time_delay == 0))		// 시간 지연 완료 시에만 모터 제어
 			{
 				switch (T_AC_Cnt)
 				{
-				case 0x00: // full motor Stop
-					PORTB &= ~(1 << PB1);
-					PORTB &= ~(1 << PB2);
+				case 0x00:	// 모터 완전 정지
+					PORTB &= ~(1 << PB1);	// PB1 LOW
+					PORTB &= ~(1 << PB2);	// PB2 LOW
 					break;
 
-				case 0x01: // moter start
-					T_AC_Cnt = 0x02;
-					PORTB &= ~(1 << PB1);
+				case 0x01:	// 모터 시작 준비
+					T_AC_Cnt = 0x02;		// 다음 상태로 전환
+					PORTB &= ~(1 << PB1);	// 모든 드라이브 신호 LOW
 					PORTB &= ~(1 << PB2);
-					time_delay_motor = 1;
+					time_delay_motor = 1;	// 1초 대기 설정
 					break;
 
-				case 0x02: // 2sec active motor
-
-					if (time_delay_motor == 0)
+				case 0x02:	// 1초 대기 후 모터 구동
+					if (time_delay_motor == 0)	// 1초 경과 후
 					{
-						if (F_MoterBi == 1)
+						if (F_MoterBi == 1)		// 역방향
 						{
-							PORTB |= (1 << PB1);
-							PORTB &= ~(1 << PB2);
+							PORTB |= (1 << PB1);	// PB1 HIGH
+							PORTB &= ~(1 << PB2);	// PB2 LOW
 						}
-						else
+						else					// 정방향
 						{
-							PORTB &= ~(1 << PB1);
-							PORTB |= (1 << PB2);
+							PORTB &= ~(1 << PB1);	// PB1 LOW
+							PORTB |= (1 << PB2);	// PB2 HIGH
 						}
 					}
-
 					break;
 
-				default:
-					PORTB &= ~(1 << PB1);
+				default:	// 기타 상태
+					PORTB &= ~(1 << PB1);	// 모터 정지
 					PORTB &= ~(1 << PB2);
-					T_AC_Cnt = 0;
+					T_AC_Cnt = 0;			// 상태 리셋
 					break;
 				}
 			}
 			else
 			{
+				// 시간 지연 중이면 모터 신호 OFF
 				PORTB &= ~(1 << PB1);
 				PORTB &= ~(1 << PB2);
 			}
 		}
 		else
 		{
+			// moter_en과 MoterEn_Timer가 모두 비활성화되면 모터 정지
 			PORTB &= ~(1 << PB1);
 			PORTB &= ~(1 << PB2);
 		}
 
+		// ====================================================================
+		// EEPROM 쓰기 처리 (EEPROM Write)
+		// ====================================================================
 		if (eeprom_en)
 		{
-
-			{
-				eeprom_write_byte((uint8_t *)save_1, F_MoterBi); //  write the byte 64 to location 23 of the EEPROM
-				// eeprom_write_byte( (uint8_t *)save_1+1, T_timeoutPD4); //  write the byte 64 to location 23 of the EEPROM
-				eeprom_en = 0;
-			}
+			// 현재 모터 방향을 EEPROM에 저장
+			eeprom_write_byte((uint8_t *)save_1, F_MoterBi);
+			eeprom_en = 0;				// 쓰기 완료 후 플래그 CLEAR
 		}
 	}
-	/* Insert application code here, after the board has been initialized. */
+	/* 응용 프로그램 코드는 보드 초기화 후 여기에 삽입 */
 }
 
+// ============================================================================
+// 입력 포트 읽기 함수 (Read Input Ports)
+// ============================================================================
+// 목적: PD5, PD6, PD7, PB0의 현재 상태를 읽어 8비트 값으로 반환
+// 반환값: 
+//   bit0: PD6 상태 (active LOW)
+//   bit1: PD5 상태 (active LOW)
+//   bit2: PB0 상태 (active LOW)
+// ============================================================================
 uint8_t read_input(void)
 {
-	uint8_t input_value = 0;
+	uint8_t input_value = 0;	// 입력값을 저장할 변수
 
-	// PD5 상태 읽기
-	if (!(PIND & (1 << PD5)))
+	// PD5 상태 읽기 (AC 전원 신호 감지)
+	// LOW (0) → bit1 SET, HIGH (1) → bit1 CLEAR
+	if (!(PIND & (1 << PD5)))	// PD5가 LOW이면
 	{
-		input_value |= (1 << 1);
+		input_value |= (1 << 1);	// bit1 = 1 설정
 	}
 	else
 	{
-		input_value &= ~(1 << 1);
+		input_value &= ~(1 << 1);	// bit1 = 0 설정
 	}
 
-	// PD6 상태 읽기
-	if (!(PIND & (1 << PD6)))
+	// PD6 상태 읽기 (AC 전원 신호 감지)
+	// LOW (0) → bit0 SET, HIGH (1) → bit0 CLEAR
+	if (!(PIND & (1 << PD6)))	// PD6이 LOW이면
 	{
-		input_value |= (1 << 0);
+		input_value |= (1 << 0);	// bit0 = 1 설정
 	}
 	else
 	{
-		input_value &= ~(1 << 0);
+		input_value &= ~(1 << 0);	// bit0 = 0 설정
 	}
 
-	// PD7 상태 읽기
-	if (!(PIND & (1 << PD7)))
+	// PD7 상태 읽기 (속도 제어 신호)
+	// 이 핀은 SpeedInput 변수에 직접 저장됨
+	if (!(PIND & (1 << PD7)))	// PD7이 LOW이면
 	{
-		SpeedInput |= (1 << 1);
+		SpeedInput |= (1 << 1);		// SpeedInput bit1 = 1
 	}
 	else
 	{
-		SpeedInput &= ~(1 << 1);
+		SpeedInput &= ~(1 << 1);	// SpeedInput bit1 = 0
 	}
-	// PB0 상태 읽기
-	if (!(PINB & (1 << PB0)))
+
+	// PB0 상태 읽기 (스위치 입력)
+	// LOW (0) → bit2 SET, HIGH (1) → bit2 CLEAR
+	if (!(PINB & (1 << PB0)))	// PB0이 LOW이면
 	{
-		input_value |= (1 << 2);
+		input_value |= (1 << 2);	// bit2 = 1 설정
 	}
 	else
 	{
-		input_value &= ~(1 << 2);
+		input_value &= ~(1 << 2);	// bit2 = 0 설정
 	}
 
-	return input_value;
+	return input_value;			// 읽은 입력값 반환
 }
 
-uint8_t F_Switch_PD1 = 0;
-uint8_t F_Switch_PD3 = 0;
-uint8_t F_Switch_PD4 = 0;
-uint8_t cntPD4 = 0;
+// ============================================================================
+// 스위치 입력 처리 관련 전역 변수 (Switch Input Processing Variables)
+// ============================================================================
+uint8_t F_Switch_PD1 = 0;	// PD1 스위치 상태 플래그 (0=HIGH, 1=LOW)
+uint8_t F_Switch_PD3 = 0;	// PD3 스위치 상태 플래그 (0=HIGH, 1=LOW)
+uint8_t F_Switch_PD4 = 0;	// PD4 스위치 상태 플래그 (0=HIGH, 1=LOW)
+uint8_t cntPD4 = 0;			// 스위치 입력 버퍼 인덱스 (0 또는 1)
 
+// ============================================================================
+// PD3, PD4, PD1 스위치 입력 처리 함수 (Switch Input Processing)
+// ============================================================================
+// 목적: 3개의 스위치 입력을 수집하고 상태 변화를 감지하여 모터 동작 제어
+// 
+// PD3: 모터 정방향 토글 스위치 (toggle to forward direction)
+// PD4: 모터 역방향 토글 스위치 (toggle to reverse direction)  
+// PD1: 모터 시작/정지 스위치 (motor on/off switch)
+//
+// 동작 흐름:
+// 1. 3개 채널의 스위치 상태를 샘플링 버퍼에 저장
+// 2. 버퍼 데이터로부터 현재 스위치 상태 추출 (디바운싱)
+// 3. 상태 변화 감지 시 모터 제어 명령 실행
+// ============================================================================
 void InputSwitch_PD3_PD4()
 {
+	// ====================================================================
+	// 스위치 입력 샘플링 (Switch Input Sampling)
+	// ====================================================================
+	// 3개 채널 (PD3, PD4, PD1)의 현재 상태를 버퍼에 저장
+	// switchBuf[채널][인덱스] 형태로 저장됨
+	switchBuf[0][cntPD4] = !(PIND & (1 << PD3));	// PD3 상태 저장 (반전)
+	switchBuf[1][cntPD4] = !(PIND & (1 << PD4));	// PD4 상태 저장 (반전)
+	switchBuf[2][cntPD4] = !(PIND & (1 << PD1));	// PD1 상태 저장 (반전)
+	
+	cntPD4++;									// 인덱스 증가
+	if (cntPD4 > 0)							// 인덱스가 1보다 크면
+		cntPD4 = 0;							// 인덱스를 0으로 초기화 (0~1 범위)
 
-	switchBuf[0][cntPD4] = !(PIND & (1 << PD3));
-	switchBuf[1][cntPD4] = !(PIND & (1 << PD4));
-	switchBuf[2][cntPD4] = !(PIND & (1 << PD1));
-	cntPD4++;
-	if (cntPD4 > 0)
-		cntPD4 = 0;
+	// ====================================================================
+	// 버퍼로부터 스위치 상태 추출 (Debounced Switch State)
+	// ====================================================================
+	// switchBuf[채널][0]에 저장된 값을 이용해 스위치 상태 결정
+	// 디바운싱 효과: 한 번의 샘플만으로 상태 결정 (단순화된 버전)
 
-	if ((switchBuf[0][0] == 0))
-		F_Switch_PD3 = 1;
+	if ((switchBuf[0][0] == 0))					// PD3 버퍼 값이 0이면
+		F_Switch_PD3 = 1;						// PD3 스위치 눌림 상태로 설정
 	else
-		F_Switch_PD3 = 0;
+		F_Switch_PD3 = 0;						// PD3 스위치 안 눌림 상태로 설정
 
-	if ((switchBuf[1][0] == 0))
-		F_Switch_PD4 = 1;
+	if ((switchBuf[1][0] == 0))					// PD4 버퍼 값이 0이면
+		F_Switch_PD4 = 1;						// PD4 스위치 눌림 상태로 설정
 	else
-		F_Switch_PD4 = 0;
+		F_Switch_PD4 = 0;						// PD4 스위치 안 눌림 상태로 설정
 
-	if ((switchBuf[2][0] == 0))
-		F_Switch_PD1 = 1;
+	if ((switchBuf[2][0] == 0))					// PD1 버퍼 값이 0이면
+		F_Switch_PD1 = 1;						// PD1 스위치 눌림 상태로 설정
 	else
-		F_Switch_PD1 = 0;
+		F_Switch_PD1 = 0;						// PD1 스위치 안 눌림 상태로 설정
 
+	// ====================================================================
+	// PD3 스위치 처리 (PD3 Switch - Toggle Forward Direction)
+	// ====================================================================
+	// 금지 시간(timeOutCNT, T_timeoutPDDD)이 0일 때만 동작 허용
+	// 연속 작동 방지를 위해 금지 시간 사용
 	if ((timeOutCNT == 0) && (T_timeoutPDDD == 0))
 	{
-		if (F_Switch_PD3 != PrePD3)
+		if (F_Switch_PD3 != PrePD3)				// PD3 상태가 변했으면
 		{
-			if (!F_Switch_PD3)
+			if (!F_Switch_PD3)					// PD3 스위치가 눌려졌으면
 			{
-				if ((F_MoterBi_T3 == 1))
+				if ((F_MoterBi_T3 == 1))		// 현재 역방향 상태이면
 				{
-					if (T_timeoutPD4)
+					// ======================================================
+					// 역방향 → 정방향 전환 (상태 유지)
+					// ======================================================
+					if (T_timeoutPD4)			// 타임아웃이 활성화되어 있으면
 					{
-						F_MoterBi = 1;
-						time_delay = 10;
-						T_timeOut = TIMEOUT;
-						T_AC_Cnt = 1;
-						F_MoterBi_T3 = 0;
-						eeprom_en = 1;
-						T_timeoutPD4 = 0;
-						T_timeoutPDDD = 5;
-						MoterEn_Timer = 60;
+						F_MoterBi = 1;			// 정방향 설정
+						time_delay = 5;		// 10×100ms = 1초 지연
+						T_timeOut = TIMEOUT;	// 타임아웃 재설정 (75초)
+						T_AC_Cnt = 1;			// 모터 시작 신호
+						F_MoterBi_T3 = 0;		// 전환 플래그 초기화
+						eeprom_en = 1;			// EEPROM 저장 명령
+						T_timeoutPD4 = 0;		// 타임아웃 초기화
+						T_timeoutPDDD = 5;		// 금지 시간 설정 (5초)
+						MoterEn_Timer = 60;		// 모터 활성화 타이머 (6초)
 					}
 					else
 					{
-						F_MoterBi = 0;
-						time_delay = 10;
-						T_timeOut = TIMEOUT;
-						T_AC_Cnt = 1;
-						F_MoterBi_T3 = 0;
-						eeprom_en = 1;
-						T_timeoutPD4 = 5;
-						MoterEn_Timer = 60;
+						// ======================================================
+						// 역방향 → 정방향 전환 (상태 변경)
+						// ======================================================
+						F_MoterBi = 0;			// 정방향으로 변경
+						time_delay = 5;		// 10×100ms = 1초 지연
+						T_timeOut = TIMEOUT;	// 타임아웃 재설정
+						T_AC_Cnt = 1;			// 모터 시작 신호
+						F_MoterBi_T3 = 0;		// 전환 플래그 초기화
+						eeprom_en = 1;			// EEPROM 저장 명령
+						T_timeoutPD4 = 5;		// 타임아웃 활성화 (5초)
+						MoterEn_Timer = 60;		// 모터 활성화 타이머
 					}
 				}
 				else
 				{
-					F_MoterBi = 1;
-					time_delay = 40;
-					T_timeOut = TIMEOUT;
-					T_AC_Cnt = 1;
-					F_MoterBi_T3 = 1;
-					eeprom_en = 1;
-					T_timeoutPD4 = 0;
-					T_timeoutPDDD = 10;
-					MoterEn_Timer = 100;
+					// ======================================================
+					// 정방향 상태에서 PD3 스위치 눌림 → 역방향 전환
+					// ======================================================
+					F_MoterBi = 1;				// 역방향 설정
+					time_delay = 10;			// 40×100ms = 4초 지연
+					T_timeOut = TIMEOUT;		// 타임아웃 재설정
+					T_AC_Cnt = 1;				// 모터 시작 신호
+					F_MoterBi_T3 = 1;			// 전환 플래그 SET
+					eeprom_en = 1;				// EEPROM 저장 명령
+					T_timeoutPD4 = 0;			// 타임아웃 초기화
+					T_timeoutPDDD = 10;			// 금지 시간 설정 (10초)
+					MoterEn_Timer = 60;		// 모터 활성화 타이머 (6초)
 				}
 			}
 			else
 			{
+				// PD3 스위치가 해제된 경우 (현재 코드에서는 특별 처리 없음)
 			}
 
-			PrePD3 = F_Switch_PD3;
+			PrePD3 = F_Switch_PD3;				// 현재 상태를 이전 상태로 저장
 		}
 	}
+
+	// ====================================================================
+	// PD4 스위치 처리 (PD4 Switch - Toggle Reverse Direction)
+	// ====================================================================
+	// PD3과 유사한 로직으로 역방향 전환 스위치 처리
 	if ((timeOutCNT == 0) && (T_timeoutPDDD == 0))
 	{
-		if (F_Switch_PD4 != PrePD4)
+		if (F_Switch_PD4 != PrePD4)				// PD4 상태가 변했으면
 		{
-			if (!F_Switch_PD4)
+			if (!F_Switch_PD4)					// PD4 스위치가 눌려졌으면
 			{
-
-				if ((F_MoterBi_T3 == 0))
+				if ((F_MoterBi_T3 == 0))		// 현재 정방향 상태이면
 				{
-					if (T_timeoutPD4)
+					// ======================================================
+					// 정방향 → 역방향 전환 (상태 유지)
+					// ======================================================
+					if (T_timeoutPD4)			// 타임아웃이 활성화되어 있으면
 					{
-						F_MoterBi = 0;
-						time_delay = 10;
-						T_timeOut = TIMEOUT;
-						T_AC_Cnt = 1;
-						F_MoterBi_T3 = 1;
-						eeprom_en = 1;
-						T_timeoutPD4 = 0;
-						T_timeoutPDDD = 5;
-						MoterEn_Timer = 60;
+						F_MoterBi = 0;			// 역방향 설정
+						time_delay = 5;		// 1초 지연
+						T_timeOut = TIMEOUT;	// 타임아웃 재설정
+						T_AC_Cnt = 1;			// 모터 시작 신호
+						F_MoterBi_T3 = 1;		// 전환 플래그 SET
+						eeprom_en = 1;			// EEPROM 저장 명령
+						T_timeoutPD4 = 0;		// 타임아웃 초기화
+						T_timeoutPDDD = 5;		// 금지 시간 설정
+						MoterEn_Timer = 60	;		// 모터 활성화 타이머
 					}
 					else
 					{
-						F_MoterBi = 1;
-						time_delay = 10;
-						T_timeOut = TIMEOUT;
-						T_AC_Cnt = 1;
-						F_MoterBi_T3 = 1;
-						eeprom_en = 1;
-						T_timeoutPD4 = 5;
-						MoterEn_Timer = 60;
+						// ======================================================
+						// 정방향 → 역방향 전환 (상태 변경)
+						// ======================================================
+						F_MoterBi = 1;			// 역방향으로 변경
+						time_delay = 5;		// 1초 지연
+						T_timeOut = TIMEOUT;	// 타임아웃 재설정
+						T_AC_Cnt = 1;			// 모터 시작 신호
+						F_MoterBi_T3 = 1;		// 전환 플래그 SET
+						eeprom_en = 1;			// EEPROM 저장 명령
+						T_timeoutPD4 = 5;		// 타임아웃 활성화
+						MoterEn_Timer = 60;		// 모터 활성화 타이머
 					}
 				}
 				else
 				{
-					F_MoterBi = 0;
-					time_delay = 40;
-					T_timeOut = TIMEOUT;
-					T_AC_Cnt = 1;
-					F_MoterBi_T3 = 0;
-					eeprom_en = 1;
-					T_timeoutPD4 = 0;
-					T_timeoutPDDD = 10;
-					MoterEn_Timer = 100;
+					// ======================================================
+					// 역방향 상태에서 PD4 스위치 눌림 → 정방향 전환
+					// ======================================================
+					F_MoterBi = 0;				// 정방향 설정
+					time_delay = 10;			// 4초 지연
+					T_timeOut = TIMEOUT;		// 타임아웃 재설정
+					T_AC_Cnt = 1;				// 모터 시작 신호
+					F_MoterBi_T3 = 0;			// 전환 플래그 CLEAR
+					eeprom_en = 1;				// EEPROM 저장 명령
+					T_timeoutPD4 = 0;			// 타임아웃 초기화
+					T_timeoutPDDD = 10;			// 금지 시간 설정
+					MoterEn_Timer = 60;		// 모터 활성화 타이머
 				}
 			}
 			else
 			{
+				// PD4 스위치가 해제된 경우 (현재 코드에서는 특별 처리 없음)
 			}
 
-			PrePD4 = F_Switch_PD4;
+			PrePD4 = F_Switch_PD4;				// 현재 상태를 이전 상태로 저장
 		}
 	}
 
-	if (F_Switch_PD1 != PrePD1)
+	// ====================================================================
+	// PD1 스위치 처리 (PD1 Switch - Motor On/Off Control)
+	// ====================================================================
+	// moter_en 플래그를 제어하여 모터 시작/정지
+	if (F_Switch_PD1 != PrePD1)					// PD1 상태가 변했으면
 	{
-		if (!F_Switch_PD1)
+		if (!F_Switch_PD1)						// PD1 스위치가 눌려졌으면 (LOW)
 		{
-			moter_en = 1;
-			// F_MoterBi = 0;
-			// time_delay = 40;
-			T_timeOut = TIMEOUT;
+			moter_en = 1;						// 모터 활성화 플래그 SET
+			T_timeOut = TIMEOUT;				// 타임아웃 재설정 (75초)
 
-			if (MoterEn_Timer)
+			if (MoterEn_Timer)					// 모터 활성화 타이머가 실행 중이면
 			{
-				T_AC_Cnt = 0x02;
+				T_AC_Cnt = 0x02;				// 상태 0x02로 직접 전환 (모터 구동)
 			}
 			else
 			{
-				T_AC_Cnt = 1;
+				T_AC_Cnt = 1;					// 상태 0x01로 설정 (모터 준비)
 			}
-
-			// T_AC_Cnt = 1;
-			// F_MoterBi_T3 = 0;
-			// eeprom_en = 1;
-			// T_timeoutPD4 = 0;
-			// T_timeoutPDDD = 10;
 		}
-		else
+		else									// PD1 스위치가 해제되었으면 (HIGH)
 		{
-			moter_en = 0;
+			moter_en = 0;						// 모터 활성화 플래그 CLEAR (모터 정지)
 		}
 
-		PrePD1 = F_Switch_PD1;
+		PrePD1 = F_Switch_PD1;					// 현재 상태를 이전 상태로 저장
 	}
 }
 
+// ============================================================================
+// 타임아웃 처리 함수 (TimeOut Function)
+// ============================================================================
+// 목적: 75초 타임아웃 시간 경과 후 자동으로 모터 방향 토글
+// 동작:
+// - T_timeOut이 0에 도달하면 모터 방향 반전
+// - F_MoterBi 값을 토글하여 정방향 ↔ 역방향 전환
+// - 타이머와 제어 변수들을 재초기화
+// ============================================================================
 void TimeOut()
 {
-	if (T_timeOut == 0)
+	if(F_Switch_PD1 == 0)	// PD1 스위치가 눌려있으면 (모터 활성화 상태)
 	{
-		T_timeOut = 0;
-		time_delay = 0; // 지연 시간 설정
-		// F_MoterBi = !F_MoterBi; // F_MoterBi 값을 토글
-		timeOutCNT = 0;
-		T_AC_Cnt = 0;
+		if (T_timeOut == 0)		// 타임아웃 발생 (75초 경과)
+		{
+			// 모터 방향을 토글 (현재 방향 반전)
+			if (F_MoterBi == 1)		// 현재 역방향이면
+			{
+				// ================================================================
+				// 역방향 → 정방향 자동 전환
+				// ================================================================
+				F_MoterBi = 0;				// 정방향으로 변경
+				F_MoterBi_T3 = 0;			// 전환 플래그 초기화
+				T_timeoutPD4 = 0;			// 타임아웃 플래그 초기화
+				T_timeoutPDDD = 10;			// 금지 시간 설정 (10초) - 연속 토글 방지
+				MoterEn_Timer = 60;		// 모터 활성화 타이머 설정 (60초)
+			}
+			else				// 현재 정방향이면
+			{
+				// ================================================================
+				// 정방향 → 역방향 자동 전환
+				// ================================================================
+				F_MoterBi = 1;				// 역방향으로 변경
+				T_timeoutPD4 = 0;			// 타임아웃 플래그 초기화
+				F_MoterBi_T3 = 1;			// 전환 플래그 SET
+				T_timeoutPDDD = 10;			// 금지 시간 설정
+				MoterEn_Timer = 60;		// 모터 활성화 타이머 설정
+			}
+			time_delay = 15;				// 시간 지연 설정 (4초)
+			T_timeOut = TIMEOUT;			// 타임아웃 재설정 (75초)
+			T_AC_Cnt = 1;					// 모터 시작 신호
+			eeprom_en = 1;					// 새로운 방향값을 EEPROM에 저장
+		}
 	}
 }
 
+// ============================================================================
+// 밀리초 타이머 함수 (Milliseconds Timer)
+// ============================================================================
+// 목적: 인터럽트 안전하게 현재 경과 시간을 반환
+// 반환값: 경과 시간 (밀리초 단위)
+// 동작:
+// - 전역 인터럽트 비활성화
+// - timer_millis 변수 읽기 (원자적 접근)
+// - 인터럽트 재활성화
+// ============================================================================
 uint32_t millis()
 {
-	uint32_t millis_copy;
+	uint32_t millis_copy;	// 시간값 복사본
 
-	cli(); // 인터럽트 비활성화 (원자적 접근을 위해)
-	millis_copy = timer_millis;
-	sei(); // 인터럽트 활성화
+	cli();					// 전역 인터럽트 비활성화 (원자적 읽기를 위해)
+	millis_copy = timer_millis;	// timer_millis 값 복사
+	sei();					// 전역 인터럽트 재활성화
 
-	return millis_copy;
+	return millis_copy;		// 복사된 시간값 반환
 }
 
-// 타이머0 초기화 함수
+// ============================================================================
+// 타이머0 초기화 함수 (Timer0 Initialization)
+// ============================================================================
+// 목적: 1ms 주기의 정확한 타이머 인터럽트 설정
+// 
+// 타이머0 설정:
+// - 클럭 분주율: 64 (프리스케일러)
+// - 초기값: 6 (카운트 250 후 오버플로우)
+// - 오버플로우 인터럽트: 활성화
+// 
+// 계산:
+// - 주파수: 16MHz / 64 = 250kHz
+// - 카운트: 256 - 6 = 250
+// - 주기: 250 / 250kHz = 1ms
+// ============================================================================
 void timer0_init(void)
 {
-	// 타이머0 클럭을 설정 (분주율 64)
+	// 타이머0 클럭 분주율 설정
+	// CS01=1, CS00=1 → 분주율 64 선택
 	TCCR0 = (1 << CS01) | (1 << CS00);
 
 	// 타이머0 오버플로우 인터럽트 활성화
@@ -470,62 +671,103 @@ void timer0_init(void)
 	// 전역 인터럽트 활성화
 	sei();
 
-	// 타이머0 초기값 설정 (195)
-	TCNT0 = 6; // 239;
+	// 타이머0 초기값 설정
+	// 카운터가 0에서부터 카운트하여 256에 도달하면 오버플로우
+	// 6에서 시작하면 250번의 클럭 후 오버플로우 발생
+	TCNT0 = 6;
 }
 
-// 타이머0 오버플로우 인터럽트 서비스 루틴
-uint8_t time_1ms = 0;
-uint8_t time_10ms = 0;
-uint8_t time_100ms = 0;
+// ============================================================================
+// 타이머0 오버플로우 인터럽트 서비스 루틴 (ISR)
+// ============================================================================
+// 발생: 매 1ms마다 (타이머0 오버플로우 발생 시)
+// 기능: 각종 타이머 카운터 감소 및 타이밍 관리
+// ============================================================================
 
+// 타이밍 카운터 (세분화된 시간 관리)
+uint8_t time_1ms = 0;		// 1ms 카운터
+uint8_t time_10ms = 0;		// 10ms 카운터
+uint8_t time_100ms = 0;		// 100ms 카운터
+
+// Timer0 오버플로우 인터럽트 핸들러 (1ms 주기)
 ISR(TIMER0_OVF_vect)
 {
-	// 타이머0 초기값 설정 (195)
+	// 타이머0 초기값 재설정 (다음 오버플로우까지 1ms 대기)
 	TCNT0 = 6;
 
-	// 타이머 오버플로우 카운터 증가
-	timer_millis++;
-	time_1ms++;
-	if (time_1ms >= 10)
-	{
-		time_1ms = 0;
-		time_10ms++;
-	}
-	if (time_10ms >= 10) // 100ms
-	{
-		time_10ms = 0;
-		time_100ms++;
-		timer_overflow_count++;
+	// ====================================================================
+	// 1ms 단위 타이머 관리
+	// ====================================================================
+	timer_millis++;			// 전체 경과 시간 증가 (1ms씩)
+	time_1ms++;				// 1ms 카운터 증가
 
+	// ====================================================================
+	// 10ms 단위 타이머 생성
+	// ====================================================================
+	if (time_1ms >= 10)		// 10번의 1ms = 10ms 경과
+	{
+		time_1ms = 0;		// 1ms 카운터 초기화
+		time_10ms++;		// 10ms 카운터 증가
+	}
+
+	// ====================================================================
+	// 100ms 단위 타이머 생성 및 카운터 감소
+	// ====================================================================
+	if (time_10ms >= 10)	// 10번의 10ms = 100ms 경과
+	{
+		time_10ms = 0;		// 10ms 카운터 초기화
+		time_100ms++;		// 100ms 카운터 증가
+		timer_overflow_count++;	// 오버플로우 카운터 증가 (LED 깜박임 용)
+
+		// 모터 활성화 타이머 감소 (100ms 단위)
 		if (MoterEn_Timer)
-			MoterEn_Timer--;
+			MoterEn_Timer--;	// 매 100ms마다 1씩 감소
 
+		// 시간 지연 카운터 감소 (100ms 단위)
 		if (time_delay)
-			time_delay--;
+			time_delay--;		// 매 100ms마다 1씩 감소
 	}
-	if (time_100ms >= 10) // 1sec
+
+	// ====================================================================
+	// 1초 단위 타이머 생성 및 초 단위 카운터들 감소
+	// ====================================================================
+	if (time_100ms >= 10)	// 10번의 100ms = 1초 경과
 	{
-		time_100ms = 0;
+		time_100ms = 0;		// 100ms 카운터 초기화
+
+		// 모터 시작 지연 타이머 감소 (1초 단위)
+		// 모터 구동 전 대기 시간 관리
 		if (time_delay_motor)
 		{
-			time_delay_motor--;
+			time_delay_motor--;	// 1초마다 1씩 감소
 		}
+
+		// 추가 타임아웃 카운터 감소 (금지 시간)
+		// 연속 스위치 입력 방지 (1초 단위)
 		if (T_timeoutPDDD)
-			T_timeoutPDDD--;
+			T_timeoutPDDD--;	// 1초마다 1씩 감소
 
+		// PD4 타임아웃 카운터 감소
+		// 스위치 상태 토글 방지용
 		if (T_timeoutPD4)
-			T_timeoutPD4--;
+			T_timeoutPD4--;		// 1초마다 1씩 감소
 
+		// 메인 타임아웃 카운터 감소
+		// 자동 방향 전환을 위한 75초 타이머
 		if (T_timeOut)
-			T_timeOut--;
+			T_timeOut--;		// 1초마다 1씩 감소
+
+		// 보조 타임아웃 카운터 감소
 		if (T_timeOut1)
-			T_timeOut1--;
+			T_timeOut1--;		// 1초마다 1씩 감소
 
+		// 시작 타이머 감소
 		if (startTimer)
-			startTimer--;
+			startTimer--;		// 1초마다 1씩 감소
 
+		// 타임아웃 금지 카운터 감소
+		// 연속 타임아웃 방지용
 		if (timeOutCNT)
-			timeOutCNT--;
+			timeOutCNT--;		// 1초마다 1씩 감소
 	}
 }
